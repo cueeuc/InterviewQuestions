@@ -26,8 +26,8 @@
 
 .intro__kicker {
   font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.18em;
+  font-size: 12.5px;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ink-4);
   margin-bottom: 30px;
@@ -99,8 +99,8 @@
   flex-shrink: 0;
   padding: 7px 14px;
   font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.14em;
+  font-size: 12.5px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--ink);
   background: transparent;
@@ -176,9 +176,9 @@
 
 .mod__num {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12.5px;
   letter-spacing: 0.04em;
-  color: var(--ink-4);
+  color: var(--ink-3);
   background: none;
   border: 0;
   border-radius: 0;
@@ -204,15 +204,15 @@
   display: block;
   margin-top: 5px;
   font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.14em;
+  font-size: 12.5px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--ink-4);
+  color: var(--ink-3);
 }
 
 .mod__desc {
   margin-top: 8px;
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 1.7;
   color: var(--ink-3);
   display: -webkit-box;
@@ -223,7 +223,7 @@
 
 .mod__n {
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 12.5px;
   color: var(--ink-4);
   text-align: right;
   padding-top: 6px;
@@ -269,18 +269,18 @@
   flex-wrap: wrap;
   gap: 4px 10px;
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: 13px;
   letter-spacing: 0.03em;
   color: var(--ink-3);
 }
 
 .qcard__id {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
   letter-spacing: 0.08em;
   color: var(--ink);
-  min-width: 48px;
+  min-width: 56px;
 }
 
 .meta {
@@ -288,8 +288,8 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  color: var(--ink-3);
-  font-size: 11px;
+  color: var(--ink-2);
+  font-size: 13px;
 }
 .meta i {
   font-style: normal;
@@ -299,9 +299,9 @@
 
 .qcard__mod {
   margin-left: auto;
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  color: var(--ink-4);
+  font-size: 12.5px;
+  letter-spacing: 0.05em;
+  color: var(--ink-3);
   white-space: nowrap;
 }
 
@@ -321,7 +321,7 @@
   flex-wrap: wrap;
   gap: 4px 8px;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 13px;
   letter-spacing: 0.03em;
   color: var(--ink-3);
 }
@@ -340,9 +340,9 @@
   display: flex;
   align-items: baseline;
   gap: 10px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   color: var(--ink-3);
   padding-bottom: 12px;
   border-bottom: 1px solid var(--ink);
@@ -352,9 +352,9 @@
 .result-n {
   padding: 22px 0 0;
   font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.08em;
-  color: var(--ink-4);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
 }
 .result-n b {
   font-weight: 500;
@@ -415,9 +415,9 @@
 
 .sidebar__switch-num {
   font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  color: var(--ink-4);
+  font-size: 12.5px;
+  letter-spacing: 0.05em;
+  color: var(--ink-3);
   background: none;
   border: 0;
   border-radius: 0;
@@ -439,10 +439,10 @@
   display: block;
   margin-top: 3px;
   font-family: var(--mono);
-  font-size: 9px;
-  letter-spacing: 0.12em;
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--ink-4);
+  color: var(--ink-3);
 }
 
 /* 目录上的汉堡图标在编辑式布局里是冗余装饰 */
@@ -472,8 +472,8 @@
 .sidebar__label {
   margin-top: 20px;
   font-family: var(--mono);
-  font-size: 9.5px;
-  letter-spacing: 0.12em;
+  font-size: 12.5px;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 .sidebar__label a {
@@ -482,14 +482,14 @@
   gap: 6px;
   padding: 4px 0 8px;
   color: var(--ink-3);
-  font-size: 11.5px;
+  font-size: 12.5px;
   letter-spacing: 0.02em;
 }
 .sidebar__label a:hover { color: var(--ink); text-decoration: none; }
 .sidebar__label-n {
   margin-left: auto;
-  font-size: 9.5px;
-  color: var(--ink-4);
+  font-size: 12.5px;
+  color: var(--ink-3);
 }
 
 .chapter { margin: 0; border-top: 1px solid var(--line); }
@@ -521,9 +521,9 @@
 .chapter__count {
   margin-left: auto;
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 12.5px;
   font-weight: 400;
-  color: var(--ink-4);
+  color: var(--ink-3);
   background: none;
   border: 0;
   border-radius: 0;
@@ -543,7 +543,7 @@
   width: 100%;
   padding: 5px 0 5px 12px;
   text-align: left;
-  font-size: 11.5px;
+  font-size: 12.5px;
   line-height: 1.55;
   color: var(--ink-3);
   background: transparent;
@@ -566,9 +566,9 @@
 .topic-link__n {
   margin-left: auto;
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 12.5px;
   font-weight: 400;
-  color: var(--ink-4);
+  color: var(--ink-3);
 }
 
 /* 收起目录 */
@@ -617,14 +617,14 @@ body.is-sidebar-collapsed .sidebar__reopen { display: inline-grid; }
   gap: 7px;
   padding: 32px 0 0;
   font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.05em;
+  font-size: 13px;
+  letter-spacing: 0.03em;
   color: var(--ink-3);
   min-width: 0;
 }
 .crumbs a { color: var(--ink-3); }
 .crumbs a:hover { color: var(--ink); text-decoration: underline; }
-.crumbs > .ico { font-size: 8px; color: var(--ink-4); }
+.crumbs > .ico { font-size: 9px; color: var(--ink-4); }
 .crumbs span { color: var(--ink-3); }
 
 /* ---------- 页标题 ---------- */
@@ -643,10 +643,10 @@ body.is-sidebar-collapsed .sidebar__reopen { display: inline-grid; }
   display: block;
   margin-bottom: 12px;
   font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.18em;
+  font-size: 12.5px;
+  letter-spacing: 0.13em;
   text-transform: uppercase;
-  color: var(--ink-4);
+  color: var(--ink-3);
 }
 
 .page-head__title {
@@ -701,7 +701,7 @@ body.is-sidebar-collapsed .sidebar__reopen { display: inline-grid; }
 .doc-main .qcard { padding: 22px 0 23px; }
 .doc-main .qcard__title { font-size: 19px; }
 .doc-main .qcard__top { font-family: var(--mono); }
-.doc-main .qcard__foot { font-size: 10px; }
+.doc-main .qcard__foot { font-size: 13px; }
 
 /* ============================================================
    单题详情
@@ -729,12 +729,12 @@ body.is-sidebar-collapsed .sidebar__reopen { display: inline-grid; }
   flex-wrap: wrap;
   gap: 10px;
   font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.05em;
-  color: var(--ink-3);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: var(--ink-2);
   margin-bottom: 14px;
 }
-.q-head__meta .qcard__id { font-size: 11px; }
+.q-head__meta .qcard__id { font-size: 13px; }
 
 .q-head__title {
   font-size: clamp(28px, 3.4vw, 40px);
@@ -767,18 +767,18 @@ body.is-sidebar-collapsed .sidebar__reopen { display: inline-grid; }
   padding-top: 13px;
   border-top: 1px solid var(--ink);
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 500;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: var(--ink-3);
+  color: var(--ink-2);
 }
 .q-section__title::before {
   content: counter(qsec, decimal-leading-zero);
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 400;
-  color: var(--ink-4);
+  color: var(--ink-3);
   letter-spacing: 0.04em;
   width: auto;
   height: auto;
@@ -789,9 +789,9 @@ body.is-sidebar-collapsed .sidebar__reopen { display: inline-grid; }
 
 .q-section__tag {
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 12.5px;
   font-weight: 400;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.05em;
   color: var(--accent);
   background: none;
   border: 0;
@@ -801,7 +801,7 @@ body.is-sidebar-collapsed .sidebar__reopen { display: inline-grid; }
 
 .q-section__n {
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 12.5px;
   font-weight: 400;
   color: var(--ink-4);
   background: none;
@@ -831,8 +831,8 @@ body.is-sidebar-collapsed .sidebar__reopen { display: inline-grid; }
   gap: 8px;
   padding: 14px 0 10px;
   font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
+  font-size: 13px;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-3);
   cursor: pointer;
@@ -898,7 +898,7 @@ body.is-sidebar-collapsed .sidebar__reopen { display: inline-grid; }
   margin: 0;
   padding: 1px 0 0;
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 500;
   color: var(--ink-4);
   background: none;
@@ -963,8 +963,8 @@ body.is-sidebar-collapsed .sidebar__reopen { display: inline-grid; }
   align-items: center;
   gap: 6px;
   font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.1em;
+  font-size: 13px;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink-3);
 }
@@ -1064,6 +1064,6 @@ body.is-nav-open { overflow: hidden; }
 .mobilenav__mods a.is-active { color: var(--ink); font-weight: 600; }
 .mobilenav__mods a .n {
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 10.5px;
   color: var(--ink-4);
 }

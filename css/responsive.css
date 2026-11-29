@@ -102,7 +102,7 @@
     padding: 0 0 5px;
   }
   .hsearch > .ico { display: none; }
-  .hsearch__input { font-size: 12px; }
+  .hsearch__input { font-size: 12.5px; }
 
   .nav-toggle { display: grid; width: 32px; height: 32px; flex-shrink: 0; }
 
@@ -118,7 +118,7 @@
 
   /* 刊头 */
   .intro { margin-top: 44px; }
-  .intro__kicker { font-size: 9.5px; letter-spacing: 0.14em; margin-bottom: 20px; }
+  .intro__kicker { font-size: 12.5px; letter-spacing: 0.12em; margin-bottom: 20px; }
   .intro__title {
     font-size: clamp(34px, 10.5vw, 46px);
     line-height: 1.12;
@@ -128,26 +128,26 @@
   .intro__search { margin-top: 30px; max-width: 100%; gap: 8px; }
   .intro__search input { font-size: 15px; height: 26px; }
   .intro__search > .ico { display: none; }
-  .intro__search button { padding: 6px 11px; font-size: 9.5px; }
+  .intro__search button { padding: 6px 11px; font-size: 12.5px; }
 
   /* 章节与搜索之间保留明确的呼吸空间 */
   .wrap > section:not(.intro) { margin-top: 56px; }
-  .sec__title { font-size: 11.5px; letter-spacing: 0.1em; padding-bottom: 10px; }
+  .sec__title { font-size: 13.5px; letter-spacing: 0.08em; padding-bottom: 10px; }
 
   .mods { column-gap: 0; }
   .mod { grid-template-columns: 28px minmax(0, 1fr) 48px; gap: 0 12px; padding: 17px 0 18px; }
   .mod__name { font-size: 16.5px; }
-  .mod__en { font-size: 9px; letter-spacing: 0.1em; }
-  .mod__desc { font-size: 12.5px; margin-top: 7px; }
-  .mod__n { font-size: 9.5px; }
-  .mod__num { font-size: 10px; padding-top: 4px; }
+  .mod__en { font-size: 12.5px; letter-spacing: 0.08em; }
+  .mod__desc { font-size: 13.5px; margin-top: 7px; }
+  .mod__n { font-size: 12.5px; }
+  .mod__num { font-size: 12.5px; padding-top: 4px; }
 
   .qcard { padding: 16px 0 17px; }
   .qcard__title { font-size: 16px; line-height: 1.55; margin-top: 8px; }
-  .qcard__top { font-size: 10.5px; gap: 3px 8px; }
-  .qcard__id { font-size: 10.5px; min-width: 43px; }
+  .qcard__top { font-size: 13px; gap: 3px 8px; }
+  .qcard__id { font-size: 13px; min-width: 52px; }
   .qcard__mod { display: none; }
-  .qcard__foot { font-size: 10.5px; margin-top: 8px; }
+  .qcard__foot { font-size: 13px; margin-top: 8px; }
 
   .doc-layout { padding-left: 16px; padding-right: 16px; }
   .sidebar__bar { padding: 14px 0 12px; }
@@ -157,15 +157,15 @@
 
   .doc-main { padding-bottom: 56px; }
 
-  .crumbs { padding-top: 22px; font-size: 10px; gap: 6px; }
+  .crumbs { padding-top: 22px; font-size: 13px; gap: 6px; }
   .page-head { margin-top: 18px; padding-bottom: 20px; }
-  .page-head__en { font-size: 9px; letter-spacing: 0.14em; margin-bottom: 9px; }
+  .page-head__en { font-size: 12.5px; letter-spacing: 0.1em; margin-bottom: 9px; }
   .page-head__title { font-size: 27px; line-height: 1.18; }
   .page-head__desc { margin-top: 10px; font-size: 13px; line-height: 1.75; }
   .page-head__stats { margin-top: 14px; font-size: 12.5px; }
   .page-head__stats b { font-size: 14.5px; }
 
-  .notice { padding: 11px 0 11px 12px; margin-top: 20px; font-size: 11.5px; }
+  .notice { padding: 11px 0 11px 12px; margin-top: 20px; font-size: 12.5px; }
   .notice .ico { display: none; }
 
   .doc-main .qcard { padding: 17px 0 18px; }
@@ -174,10 +174,10 @@
   .q-detail { padding-top: 16px; }
   .q-head { padding-bottom: 22px; }
   .q-head__title { font-size: 25px; line-height: 1.3; letter-spacing: -0.02em; }
-  .q-head__meta { font-size: 10px; margin-bottom: 11px; }
+  .q-head__meta { font-size: 13px; margin-bottom: 11px; }
 
   .q-section { padding-top: 34px; }
-  .q-section__title { margin-bottom: 18px; padding-top: 11px; font-size: 10.5px; letter-spacing: 0.1em; }
+  .q-section__title { margin-bottom: 18px; padding-top: 11px; font-size: 14px; letter-spacing: 0.06em; }
   .q-core { font-size: 16.5px; line-height: 1.82; }
   .q-full { font-size: 14.5px; }
   .q-more { margin-top: 24px; }
@@ -211,12 +211,12 @@
   .intro__search--solo { margin-top: 20px; }
   .hf-group { margin-top: 40px; }
   .hf-group:first-of-type { margin-top: 28px; }
-  .hf-group__title { font-size: 11.5px; padding-bottom: 10px; }
+  .hf-group__title { font-size: 13.5px; padding-bottom: 10px; }
 
   .site-footer { margin-top: 64px; }
   .site-footer__inner {
     padding: 22px 16px 36px;
-    font-size: 10.5px;
+    font-size: 12.5px;
     line-height: 1.9;
     flex-direction: column;
     gap: 6px;
@@ -238,7 +238,7 @@
   .brand { font-size: 12.5px; }
 
   .hsearch { height: 28px; }
-  .hsearch__input { font-size: 11.5px; }
+  .hsearch__input { font-size: 12.5px; }
 
   .wrap,
   .doc-layout,
@@ -248,18 +248,18 @@
   .intro__title { font-size: clamp(31px, 10vw, 38px); }
   .intro__sub { font-size: 13px; }
 
-  .sec__title { font-size: 11px; }
+  .sec__title { font-size: 13px; }
 
   .mod { grid-template-columns: 26px minmax(0, 1fr) 44px; gap: 0 10px; }
   .mod__name { font-size: 16px; }
-  .mod__desc { font-size: 12px; }
+  .mod__desc { font-size: 13px; }
 
   .qcard__title { font-size: 15.5px; }
 
   .page-head__title { font-size: 24px; }
   .q-head__title { font-size: 22px; }
   .q-section { padding-top: 30px; }
-  .q-section__title { font-size: 10px; letter-spacing: 0.08em; gap: 8px; }
+  .q-section__title { font-size: 13.5px; letter-spacing: 0.04em; gap: 8px; }
   .q-core { font-size: 16px; }
 
   .prose { font-size: 14.8px; }

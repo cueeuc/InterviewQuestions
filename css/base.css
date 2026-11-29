@@ -11,8 +11,8 @@
 
   --ink: #151411;
   --ink-2: #37342d;
-  --ink-3: #6d685d;
-  --ink-4: #8d8678;
+  --ink-3: #5d584e;
+  --ink-4: #736c5e;
 
   --line: #ddd8cc;
   --line-2: #c3bcae;
@@ -221,7 +221,7 @@ mark.hit {
   border: none;
   outline: none;
   background: none;
-  font-size: 12px;
+  font-size: 12.5px;
   letter-spacing: 0.03em;
 }
 .hsearch__input::placeholder { color: var(--ink-4); }
@@ -257,8 +257,8 @@ mark.hit {
   gap: 16px;
   flex-wrap: wrap;
   font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.06em;
+  font-size: 12.5px;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--ink-3);
 }
@@ -415,9 +415,9 @@ mark.hit {
   display: flex;
   align-items: baseline;
   gap: 10px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   color: var(--ink-3);
   padding-bottom: 12px;
   margin-bottom: 0;
@@ -426,7 +426,7 @@ mark.hit {
 
 .sec__n {
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 400;
   color: var(--ink-4);
   background: none;
@@ -438,9 +438,9 @@ mark.hit {
 .sec__more {
   margin-left: auto;
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 400;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   color: var(--ink-3);
 }
 .sec__more:hover { color: var(--ink); text-decoration: underline; }
