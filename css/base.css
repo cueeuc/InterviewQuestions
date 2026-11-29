@@ -12,7 +12,7 @@
   --ink: #151411;
   --ink-2: #37342d;
   --ink-3: #6d685d;
-  --ink-4: #a19a8c;
+  --ink-4: #8d8678;
 
   --line: #ddd8cc;
   --line-2: #c3bcae;
@@ -257,10 +257,10 @@ mark.hit {
   gap: 16px;
   flex-wrap: wrap;
   font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.08em;
+  font-size: 11px;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--ink-4);
+  color: var(--ink-3);
 }
 
 .site-footer__inner a {

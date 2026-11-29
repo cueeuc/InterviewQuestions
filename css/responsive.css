@@ -144,10 +144,10 @@
 
   .qcard { padding: 16px 0 17px; }
   .qcard__title { font-size: 16px; line-height: 1.55; margin-top: 8px; }
-  .qcard__top { font-size: 9.5px; gap: 3px 8px; }
-  .qcard__id { font-size: 9.5px; min-width: 40px; }
+  .qcard__top { font-size: 10.5px; gap: 3px 8px; }
+  .qcard__id { font-size: 10.5px; min-width: 43px; }
   .qcard__mod { display: none; }
-  .qcard__foot { font-size: 9.5px; margin-top: 8px; }
+  .qcard__foot { font-size: 10.5px; margin-top: 8px; }
 
   .doc-layout { padding-left: 16px; padding-right: 16px; }
   .sidebar__bar { padding: 14px 0 12px; }
@@ -157,12 +157,13 @@
 
   .doc-main { padding-bottom: 56px; }
 
-  .crumbs { padding-top: 22px; font-size: 9.5px; gap: 6px; }
+  .crumbs { padding-top: 22px; font-size: 10px; gap: 6px; }
   .page-head { margin-top: 18px; padding-bottom: 20px; }
   .page-head__en { font-size: 9px; letter-spacing: 0.14em; margin-bottom: 9px; }
   .page-head__title { font-size: 27px; line-height: 1.18; }
-  .page-head__desc { margin-top: 10px; font-size: 12.5px; line-height: 1.75; }
-  .page-head__stats { margin-top: 12px; font-size: 9.5px; }
+  .page-head__desc { margin-top: 10px; font-size: 13px; line-height: 1.75; }
+  .page-head__stats { margin-top: 14px; font-size: 12.5px; }
+  .page-head__stats b { font-size: 14.5px; }
 
   .notice { padding: 11px 0 11px 12px; margin-top: 20px; font-size: 11.5px; }
   .notice .ico { display: none; }
@@ -173,10 +174,10 @@
   .q-detail { padding-top: 16px; }
   .q-head { padding-bottom: 22px; }
   .q-head__title { font-size: 25px; line-height: 1.3; letter-spacing: -0.02em; }
-  .q-head__meta { font-size: 9px; margin-bottom: 11px; }
+  .q-head__meta { font-size: 10px; margin-bottom: 11px; }
 
   .q-section { padding-top: 34px; }
-  .q-section__title { margin-bottom: 18px; padding-top: 11px; font-size: 9.5px; letter-spacing: 0.12em; }
+  .q-section__title { margin-bottom: 18px; padding-top: 11px; font-size: 10.5px; letter-spacing: 0.1em; }
   .q-core { font-size: 16.5px; line-height: 1.82; }
   .q-full { font-size: 14.5px; }
   .q-more { margin-top: 24px; }
@@ -215,7 +216,7 @@
   .site-footer { margin-top: 64px; }
   .site-footer__inner {
     padding: 22px 16px 36px;
-    font-size: 9.5px;
+    font-size: 10.5px;
     line-height: 1.9;
     flex-direction: column;
     gap: 6px;
@@ -258,7 +259,7 @@
   .page-head__title { font-size: 24px; }
   .q-head__title { font-size: 22px; }
   .q-section { padding-top: 30px; }
-  .q-section__title { font-size: 9px; letter-spacing: 0.08em; gap: 8px; }
+  .q-section__title { font-size: 10px; letter-spacing: 0.08em; gap: 8px; }
   .q-core { font-size: 16px; }
 
   .prose { font-size: 14.8px; }
