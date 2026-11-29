@@ -179,6 +179,7 @@
       (scopeTitle ? EIK.icon("chevronRight") + "<span>" + scopeTitle + "</span>" : "") +
       "</nav>" +
       '<div class="page-head">' +
+      '<span class="page-head__en">' + EIK.esc(mod.en) + "</span>" +
       '<h1 class="page-head__title">' + mod.name + "</h1>" +
       '<p class="page-head__desc">' + mod.desc + "</p>" +
       '<div class="page-head__stats"><span><b>' + mod.questions.length + "</b> 道题</span>" +
@@ -329,7 +330,8 @@
 
   renderSidebar();
   mountSidebarControls();
-  applyCollapsed(false);
+  /* 桌面默认展开目录；手机/平板默认收起，避免占满首屏 */
+  applyCollapsed(window.matchMedia("(max-width: 980px)").matches);
   route();
   window.addEventListener("hashchange", route);
 })();

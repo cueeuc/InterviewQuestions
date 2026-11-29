@@ -58,6 +58,7 @@
     '<nav class="crumbs"><a href="' + EIK.url.home() + '">首页</a>' +
     EIK.icon("chevronRight") + "<span>高频题</span></nav>" +
     '<div class="page-head">' +
+    '<span class="page-head__en">High Frequency</span>' +
     '<h1 class="page-head__title">高频面试题</h1>' +
     '<p class="page-head__desc">各模块里标注为「高频」的题目，按技术领域分组。</p>' +
     "</div>";

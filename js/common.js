@@ -38,7 +38,7 @@
       EIK.icon("search") +
       '<input class="hsearch__input" type="text" name="q" placeholder="搜索题目" autocomplete="off">' +
       "</form>" +
-      '<button class="nav-toggle" type="button" data-nav-toggle aria-label="菜单">' +
+      '<button class="nav-toggle" type="button" data-nav-toggle aria-label="菜单" aria-expanded="false">' +
       EIK.icon("menu") + "</button>" +
       "</div></header>";
 
@@ -89,18 +89,32 @@
   /* ============================================================
      全局事件
      ============================================================ */
+  function syncNavToggle() {
+    var btn = document.querySelector("[data-nav-toggle]");
+    if (!btn) return;
+    var open = body.classList.contains("is-nav-open");
+    btn.innerHTML = EIK.icon(open ? "close" : "menu");
+    btn.setAttribute("aria-label", open ? "关闭菜单" : "菜单");
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+
   document.addEventListener("click", function (e) {
     if (e.target.closest("[data-nav-toggle]")) {
       body.classList.toggle("is-nav-open");
+      syncNavToggle();
       return;
     }
     if (body.classList.contains("is-nav-open") && !e.target.closest("#mobilenav") && !e.target.closest("[data-nav-toggle]")) {
       body.classList.remove("is-nav-open");
+      syncNavToggle();
     }
   });
 
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") body.classList.remove("is-nav-open");
+    if (e.key === "Escape") {
+      body.classList.remove("is-nav-open");
+      syncNavToggle();
+    }
   });
 
   renderHeader();

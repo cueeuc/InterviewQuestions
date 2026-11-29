@@ -18,6 +18,7 @@
           '<span class="mod__num">' + m.num + "</span>" +
           '<span class="mod__body">' +
           '<span class="mod__name">' + m.name + "</span>" +
+          '<span class="mod__en">' + EIK.esc(m.en || "") + "</span>" +
           '<span class="mod__desc">' + m.desc + "</span>" +
           "</span>" +
           '<span class="mod__n">' + n + " 题</span>" +
