@@ -29,7 +29,7 @@
         point: "Controller 的 PHY/LL/HCI 与 Host 的 L2CAP/ATT/GATT/SM/GAP，以及一条特征值写入的完整路径。",
         q: `<p>面试官：BLE 协议栈主要由哪些层组成？每层负责什么？手机写一个特征值，数据在协议栈里是怎么一层层走下去的？</p>`,
         exam: `<p>考察是否理解 BLE 的分层，而不是只会调 API。能说清“Controller 管射频和连接，Host 管属性与安全”，就很好。</p>`,
-        core: `<p>BLE 分 Controller 和 Host：Controller 管 PHY、链路层、HCI，Host 管 L2CAP、ATT、GATT、SM、GAP；Controller 负责可靠发包，Host 负责属性语义。</p>`,
+        core: `<p>BLE 协议栈分两大块：Controller 控制器和 Host 主机，中间是 HCI 接口。Controller 包括：PHY 物理层，2.4GHz 射频、GFSK 调制，1M、2M、Coded PHY，负责把比特变成无线电波；LL 链路层，负责广播、扫描、发起连接、连接事件、跳频、CRC、重传、加密的起点，定义 40 个信道、也就是 3 个广播加 37 个数据，以及链路状态机；HCI 是 Host 和 Controller 之间的命令、事件、数据接口，可以是 UART、USB、SDIO 或同一芯片内部的总线。Host 包括：L2CAP，逻辑链路控制与适配，提供信道复用、分段重组、面向连接的 Channel；ATT 属性协议，定义属性的句柄、类型 UUID、值和权限，以及读写、通知、指示操作和 MTU 协商；GATT 通用属性规范，在 ATT 之上组织 Service、Characteristic、Descriptor，定义发现、读写、Notify、Indicate 的语义；SM 安全管理器，负责配对、绑定、密钥分发、LE Secure Connections；GAP 通用访问规范，定义角色、广播与扫描、连接参数、可发现性。手机写特征值的路径是：App 调用 GATT Write Request、指定属性句柄和值；GATT 交给 ATT 封装成 Write Request PDU；ATT 交给 L2CAP 加上信道标识和长度；L2CAP 变成 HCI ACL 数据包、经 HCI 传给 Controller；LL 在下一个连接事件把数据放进 PDU，如果已加密就加密、加 CRC、走 PHY 发出去；设备端 Controller 收到后校验 CRC、解密、经 HCI 上传；Host 的 L2CAP 重组、ATT 解析写请求、GATT 找到对应特征值、调用应用的写回调；应用返回结果后 ATT 生成 Write Response，沿相反路径回给手机。记住分工：Controller 负责怎么把包可靠地发到对面，Host 负责这个包代表哪个属性、有没有权限、要不要加密，所以换 Controller 芯片通常只换 HCI 以下，Host 和应用可以复用。</p>`,
         answer: `<p>BLE 协议栈分两大块：<b>Controller（控制器）</b>和 <b>Host（主机）</b>，中间是 <b>HCI</b> 接口。</p>
 <p><b>Controller：</b></p>
 <ul>
@@ -149,7 +149,7 @@ void ble_app_init(void)
         point: "GAP 四种角色与链路层主从的区别，GATT client/server 的独立性，以及连接建立后的角色固定。",
         q: `<p>面试官：BLE 里经常说主机、从机、广播者、观察者、发起者，这些角色到底怎么区分？手机连上设备后，谁主谁从？</p>`,
         exam: `<p>考察角色模型是否清晰。能说清“GAP 角色”和“GATT 角色”是两套独立的概念，就不容易在项目里配错。</p>`,
-        core: `<p>GAP 有广播者、观察者、外围、中心四种角色；扫描和发起连接是链路层临时状态，连上后才分主从，GATT client/server 与 GAP 角色是两套概念。</p>`,
+        core: `<p>GAP 定义了四种角色：Broadcaster 广播者，只发广播、不接受连接，比如 Beacon、iBeacon；Observer 观察者，只扫描广播、不发起连接，比如网关收集 Beacon 数据；Peripheral 外设，发可连接广播、接受中心设备发起的连接，连接后通常是链路层的 slave，传感器、手环、BLE 模块都是这个角色；Central 中心，扫描广播、发起连接，连接后通常是 master，负责连接事件的时序、信道图和跳频，手机、网关通常是这个角色。发起者和扫描者是链路层的临时状态：扫描是 scanning state，发起连接是 initiating state，连上之后进入 connection state、才有 master 和 slave 之分，所以发起者不是永久角色、只是建立连接的那一步。连接后角色固定：一次连接由 Central 发起，Central 就是 master、Peripheral 就是 slave，BLE 没有经典蓝牙那种 role switch；连接参数也就是间隔、延迟、超时、信道图由 master 决定和更新，slave 可以请求但最终由 master 拍板。关键要区分：GATT client 和 server 与 GAP 角色是两套概念。GATT server 拥有属性数据库、提供服务和特征值，GATT client 发起发现、读、写、订阅；典型手机是 Central 加 GATT client，设备是 Peripheral 加 GATT server；但也可以反过来，设备作为 Peripheral 去读手机上的特征值、这时设备是 GATT client，或者 Central 提供自己的服务、这时 Central 是 GATT server，角色由谁发起 GATT 操作决定、不由谁连谁决定。多角色上，一个设备可以同时是 Central 和 Peripheral，比如网关既连传感器、又被手机连，也可以同时做 GATT client 和 server，芯片和协议栈支持多连接时这些角色可以并存。</p>`,
         answer: `<p><b>GAP（通用访问规范）定义了四种角色：</b></p>
 <ul>
 <li><b>Broadcaster（广播者）</b>：只发广播，不接受连接，例如 Beacon、iBeacon。</li>
@@ -254,7 +254,7 @@ static int gap_event_handler(struct ble_gap_event *event, void *arg)
         point: "UUID 标识服务/特征值/描述符，SIG 16 位别名与自定义 128 位，句柄与 UUID 的区别。",
         q: `<p>面试官：BLE 里的 UUID 是干什么的？为什么有的服务是 0x180F，有的是很长一串？自定义服务该怎么选 UUID？</p>`,
         exam: `<p>考察 GATT 数据模型。能说清“UUID 表意、句柄寻址”“16 位是 SIG 别名、自定义用 128 位”，就很扎实。</p>`,
-        core: `<p>UUID 表示属性是什么，16 位是 SIG 注册的短 UUID，自定义必须用 128 位；handle 表示属性在哪里，由服务发现得到，不能硬编码。</p>`,
+        core: `<p>UUID 是属性的类型标识，用来表示这个服务、特征值、描述符是什么，比如 0x1800 是 Generic Access，0x180A 是 Device Information，0x180F 是 Battery Service，0x2A19 是 Battery Level，0x2902 是 CCCD、开通知用。16 位和 128 位的区别是：16 位 UUID 是 Bluetooth SIG 分配的短别名，完整形式是 <code>0000xxxx-0000-1000-8000-00805F9B34FB</code>，只有 SIG 注册过的服务和特征值才能用 16 位，不能自己随便编一个 0xFF01 就当成标准；128 位 UUID 是完整的全局唯一标识，自定义服务和特征值必须用 128 位，可以基于随机 UUID v4 生成，碰撞概率极低；32 位 UUID 也存在，是同一基础 UUID 的扩展，但较少用。UUID 和句柄的区别是：UUID 表示是什么，比如电池电量；Handle 表示在哪里，是 ATT 属性的 16 位索引，比如 0x0016；读写操作实际用的是 handle、不是 UUID；handle 由 GATT server 在服务注册时分配，不同连接或不同固件版本可能变化，所以 client 必须先做服务发现、按 UUID 找到 handle，再缓存本次连接使用，不要硬编码 handle。自定义服务怎么选：用 UUID v4 生成一个 128 位 UUID 作为服务，再为每个特征值生成独立的 128 位 UUID，写进文档、App 和固件共用；不要用未注册的 16 位 UUID，否则和标准服务冲突时行为不可预期。</p>`,
         answer: `<p><b>UUID 是属性的“类型标识”，用来表示这个服务/特征值/描述符是什么。</b>例如：</p>
 <ul>
 <li>0x1800：Generic Access（GAP 服务）</li>
@@ -362,7 +362,7 @@ void on_service_discovered(uint16_t conn_handle, uint16_t val_handle)
         point: "37/38/39 三个广播信道、31 字节广播数据与 scan response、主动/被动扫描，以及连接请求的建立。",
         q: `<p>面试官：BLE 设备是怎么被手机发现的？广播包里到底能放多少数据？主动扫描和被动扫描有什么区别？</p>`,
         exam: `<p>考察对 BLE 发现流程的理解。能说清“3 个广播信道、31 字节、scan response 再加 31 字节、CONNECT_IND 建连”，就很好。</p>`,
-        core: `<p>BLE 外围设备在 37/38/39 三个信道周期广播，间隔 20ms~10.24s，广播数据最多 31 字节、扫描响应再加 31；主动扫描会发 SCAN_REQ 读扫描响应，被动扫描只收广播。</p>`,
+        core: `<p>广播是 Peripheral 在 37、38、39 三个广播信道，也就是 2402、2426、2480MHz，周期性发送广播 PDU；每个广播事件会在三个信道上各发一次或按配置发，间隔叫 Advertising Interval，范围 20ms 到 10.24s、单位 0.625ms。广播类型主要有：ADV_IND 可连接可扫描，最常用；ADV_NONCONN_IND 只广播、不接受连接，用于 Beacon；ADV_SCAN_IND 可扫描但不接受连接；ADV_DIRECT_IND 定向广播，用于快速重连已知设备；ADV_EXT_IND 是 BLE 5 扩展广播，数据可以超过 31 字节。广播包能放多少：传统广播的 AdvData 最大 31 字节；如果设备支持 scan response，手机发 SCAN_REQ 后设备可以再回一个 31 字节的 SCAN_RSP，所以设备名和服务 UUID 可以分两部分放、总共最多 62 字节；BLE 5 的扩展广播可以把更多数据放到 secondary channel，理论上千字节级，但需要手机支持。扫描上：被动扫描只监听广播包、不发任何东西，省电但拿不到 scan response；主动扫描收到可扫描广播后发 SCAN_REQ、设备回 SCAN_RSP，能多拿 31 字节，但会增加空口交互和功耗；扫描参数由 scan interval 和 scan window 决定，每个 interval 内监听 window 时长，占空比越高、发现越快也越耗电。连接建立是：Central 扫描到目标后发 CONNECT_IND，里面带 Access Address、CRC Init、连接间隔、slave latency、supervision timeout、信道图、跳频增量、睡眠时钟精度，之后双方跳到数据信道按连接事件通信、广播阶段结束。为什么是 3 个广播信道：37、38、39 分别位于 2.4GHz 频段的低端、中心、高端，尽量避开 Wi-Fi 的 1、6、11 主信道，同时三个信道并行发送、降低某一个信道被干扰导致发现失败的概率。</p>`,
         answer: `<p><b>广播：</b>Peripheral 在 <b>37、38、39</b> 三个广播信道（2402、2426、2480MHz）上周期性发送广播 PDU。每个广播事件会在三个信道上各发一次（或按配置），间隔称为 <b>Advertising Interval</b>，范围 20ms~10.24s，单位 0.625ms。广播类型主要有：</p>
 <ul>
 <li><b>ADV_IND</b>：可连接、可扫描，最常用。</li>
@@ -473,7 +473,7 @@ void ble_start_adv(void)
         point: "平均电流 = 睡眠 + 射频占空比；广播/连接间隔、slave latency、MTU/DLE、通知方式与电池寿命估算。",
         q: `<p>面试官：BLE 设备怎么做到一颗纽扣电池用一年？广播间隔、连接间隔、slave latency 你一般怎么设？</p>`,
         exam: `<p>考察是否算过功耗账。能说清“占空比决定平均电流”“连接间隔和延迟的权衡”“大 MTU 减少包数”，就很好。</p>`,
-        core: `<p>BLE 省电靠拉长广播和连接间隔、利用从机延迟、减少每次事件的数据量；CR2032 约 220mAh，10µA 约 2.5 年、100µA 约 3 个月。</p>`,
+        core: `<p>先算账：BLE 的平均电流约等于睡眠电流，加上每次射频事件的电流乘占空比，再加上 MCU 唤醒和处理电流；省电的核心不是把睡眠电流做到最低，而是减少射频开启的次数和时长。广播间隔范围 20ms 到 10.24s，间隔越短被发现越快，但每次三个信道都要发、功耗越高：配网和首次连接用 100ms 左右、用户体验优先；长期广播的 Beacon 和传感器用 500ms 到 1s、甚至更长；电池设备不要用 20ms 长期广播，除非有外部供电。连接间隔是 7.5ms 到 4s、单位 1.25ms，它决定多久有一次通信机会，直接影响延迟和功耗：HID、音频、实时控制用 15 到 30ms；传感器周期上报用 100 到 500ms、甚至 1s；超低频可以 1 到 4s，但要注意 supervision timeout 和用户体验。Slave Latency 允许从机跳过 N 个连接事件不响应、最多 499，比如间隔 100ms、latency 4，从机可以每 500ms 才醒一次、功耗大幅下降，但下行延迟变大；supervision timeout 必须大于 (1 + latency) × 2 × interval，否则会被误判断线。其他关键点：把 ATT MTU 协商到 247、LL PDU 开到 251，一包能带更多数据、减少包数和射频事件；实时数据用 Notify、不用需要逐包 ACK 的 Indicate；2M PHY 让空口时间减半，但峰值电流略高、距离略短，短距离高速场景更省总能量；批量上报，把多次测量打包成一包、不要每秒发一个字节；传感器和外设不用时断电、用 GPIO 控制，传感器本身可能比 BLE 更耗电；MCU 在连接间隔之间进入低功耗模式、用 RTC 或定时器唤醒，协议栈要支持 sleep clock accuracy。电池寿命估算：CR2032 约 220mAh，平均 10µA 约 2.5 年，平均 100µA 约 3 个月，实际还要扣除自放电、温度、峰值电流导致的有效容量下降。</p>`,
         answer: `<p><b>先算账：</b>BLE 的平均电流 ≈ 睡眠电流 + 每次射频事件的电流 × 占空比 + MCU 唤醒/处理电流。省电的核心不是“把睡眠电流做到最低”，而是<b>减少射频开启的次数和时长</b>。</p>
 <p><b>广播间隔：</b>范围 20ms~10.24s。间隔越短，被发现越快，但每次三个信道都要发，功耗越高。</p>
 <ul>
@@ -579,7 +579,7 @@ void ble_report_batched(const sample_t *s, int n)
         point: "吞吐 = 每连接事件包数 × 每包载荷 / 间隔；MTU、DLE、2M PHY、Notify 与连接参数的组合优化。",
         q: `<p>面试官：你的 BLE 设备传数据很慢，手机端一包只能收 20 字节。怎么把吞吐提上去？延迟又该怎么降？</p>`,
         exam: `<p>考察是否理解 BLE 吞吐的构成。能算清“默认 20 字节 × 每事件 1 包 / 30ms”有多低，并给出 MTU/DLE/PHY/Notify 的组合，就很好。</p>`,
-        core: `<p>BLE 默认 MTU 23、有效载荷 20 字节、30ms 间隔，吞吐只有约 667B/s；提高 MTU 和 DLE、每事件多发、缩短间隔、用 Notify 和 2M PHY 可到几十到几百 KB/s，延迟靠缩短连接间隔。</p>`,
+        core: `<p>先算默认值有多低：ATT MTU 默认 23，实际载荷 20 字节，连接间隔 30ms，每个连接事件通常只发 1 包，吞吐约 20 字节除以 30ms，也就是约 667 B/s、5.3 kbps，这就是 BLE 很慢的来源。吞吐公式是每连接事件的包数乘每包有效载荷、再除以连接间隔，四个变量都能优化：提高每包载荷，协商 ATT MTU 从 23 到 247 或 517，同时开启 LL DLE、也就是 Data Length Extension、PDU 251 字节，一包能带 244 字节左右、而不是 20；提高每事件包数，连接事件内可以连续发多包、用 MD 位，受协议栈和手机能力限制，很多手机每个事件能发 4 到 6 包；缩短连接间隔，15ms 比 30ms 多一倍机会、但功耗上升，要结合业务；用 Notify 或 Write Without Response，不需要逐包 ACK、吞吐最高，Indicate 和 Write With Response 每包都要等确认、慢很多；2M PHY 让空口速率翻倍、单包时间减半，适合大流量短距离；减少应用层开销，用二进制协议代替 JSON、合并小包、去掉重复字段，每包头部越短、有效载荷占比越高。实际能到多少：1M PHY、MTU 247、每事件 4 包、15ms 间隔，理论约 65 KB/s、520 kbps，2M PHY 可以更高，实际受手机、协议栈、干扰影响，常见 100 到 700 kbps，不要拿理论值当承诺。延迟怎么降：延迟约等于连接间隔乘 (1 + slave latency) 再加处理时间，实时控制用 15 到 30ms、latency 取 0，不要用 Indicate，手机侧避免排队，应用层不要做无谓的重试。什么时候不该用 BLE 传：大文件和几百 KB 以上的固件包，BLE 能传但很慢，有 Wi-Fi 就用 Wi-Fi，BLE 更适合小数据、低频控制。</p>`,
         answer: `<p><b>先算默认值有多低：</b>ATT MTU 默认 23，实际载荷 20 字节；连接间隔 30ms，每个连接事件通常只发 1 包。吞吐 ≈ 20B / 30ms ≈ <b>667 B/s ≈ 5.3 kbps</b>。这就是“BLE 很慢”的来源。</p>
 <p><b>吞吐公式：</b><code>吞吐 = 每个连接事件的包数 × 每包有效载荷 / 连接间隔</code>。四个变量都能优化：</p>
 <ol>
@@ -679,7 +679,7 @@ int ble_send_fast(uint16_t conn_handle, const uint8_t *data, uint16_t len)
         point: "BLE 星型拓扑、Central/Peripheral 多连接能力、协议栈连接数上限，以及连接句柄与上下文管理。",
         q: `<p>面试官：一个 BLE 网关要同时连 10 个传感器，还要被手机连接。硬件和协议栈上要注意什么？BLE 能像 Mesh 一样组网吗？</p>`,
         exam: `<p>考察多连接的实际限制。能说清“星型拓扑、连接数受 RAM/协议栈限制、每条连接独立参数”，并区分 BLE Mesh，就很好。</p>`,
-        core: `<p>BLE 是星型拓扑而非 Mesh，一个中心可连多个外设，连接数受协议栈和 RAM 限制；每条连接独立句柄和状态，多连接会显著增加功耗。</p>`,
+        core: `<p>BLE 是星型拓扑、不是 Mesh：一个 Central 可以同时连多个 Peripheral，一个 Peripheral 能不能连多个 Central 取决于协议栈和硬件资源；每个连接都是独立的点对点链路，有自己的连接句柄、参数、加密状态和 GATT 上下文。谁连谁：网关或手机作为 Central 可以连多个传感器，这是最常见的多设备方案；设备作为 Peripheral 通常只接受一个 Central 连接，支持多连接的协议栈可以同时被多个手机连，但要处理哪个手机有控制权；设备同时做 Central 加 Peripheral，可以既连传感器又被手机连，但射频时间要分给多条连接、功耗和延迟都会上升。硬件和协议栈限制：最大连接数由 Controller 和协议栈配置决定，ESP32 常见 3 到 7 条、受配置和 RAM 限制，Nordic S132 可到 20 条，具体看型号和配置；每条连接都要 TX 和 RX 缓冲、LL 上下文、GATT 状态、加密密钥，连接越多 RAM 越紧张；所有连接共享一套射频，连接事件不能重叠，连接越多、间隔越短、调度越困难，容易出现事件冲突和延迟；每条连接可以独立设置间隔、延迟、PHY，但总占空比不能超过射频能力。实现要点：建立连接句柄到设备上下文的映射表，所有回调都按句柄取上下文、避免数据串台；扫描时用白名单或服务 UUID 过滤、只连目标设备，连接超时和失败要重试；每条连接独立做服务发现、MTU 协商、加密绑定，不要共用一套 GATT 缓存；限制同时连接数，超过上限时排队或拒绝、给关键设备预留连接槽；监控每条连接的 RSSI、丢包、延迟，弱信号设备及时断开重连；功耗上多连接会显著增加平均电流，电池设备要谨慎，能轮询或分时连接就不要一直保持。和 BLE Mesh 的区别：Mesh 是多跳、泛洪或路由的组网协议，节点之间可以互相转发；普通 BLE 多连接是一个中心连多个外设的星型、外设之间不通信。要做大规模组网，应该选 BLE Mesh、Thread 或 Zigbee，而不是硬堆 BLE 连接。</p>`,
         answer: `<p><b>BLE 是星型拓扑，不是 Mesh。</b>一个 Central 可以同时连多个 Peripheral；一个 Peripheral 能不能连多个 Central，取决于协议栈和硬件资源。每个连接都是独立的点对点链路，有自己的连接句柄、参数、加密状态和 GATT 上下文。</p>
 <p><b>谁连谁：</b></p>
 <ul>
@@ -820,7 +820,7 @@ static int gap_event_handler(struct ble_gap_event *event, void *arg)
         point: "2.4GHz 的 40 个 2MHz 信道、37 个数据信道与 3 个广播信道，以及跳频/AFH 与 Wi-Fi 共存。",
         q: `<p>面试官：BLE 工作在什么频段？一共有多少通道？为什么广播只用 37、38、39 这三个？</p>`,
         exam: `<p>考察 BLE 射频基础。能说清“40 个 2MHz 信道、3 个广播信道位于频段边缘/中心、AFH 避开干扰”，就很好。</p>`,
-        core: `<p>BLE 40 个信道间隔 2MHz，37/38/39 是广播信道（2402/2426/2480），其余 37 个是数据信道；连接后按跳频图跳，AFH 可避开干扰信道。</p>`,
+        core: `<p>BLE 工作在 2.4GHz ISM 频段，频率范围 2402 到 2480MHz，信道间隔 2MHz、共 40 个信道。通道划分是：3 个广播信道，37 对应 2402MHz、38 对应 2426MHz、39 对应 2480MHz；37 个数据信道，编号 0 到 36，连接建立后在数据信道上跳频通信。为什么广播只用 3 个：降低发现成本，广播设备不知道谁在听、必须在固定信道上反复发，只用 3 个信道可以让扫描者快速轮询、减少发现时间；避开 Wi-Fi 主信道，37 在频段最低端、39 在最高端、38 在中心，尽量错开 Wi-Fi 的 1、6、11，也就是 2412、2437、2462MHz，虽然不能完全避免重叠、但比均匀分布更优；抗干扰冗余，三个信道分散在频段不同位置，某一个被干扰、另外两个仍可能工作。连接后的跳频：连接使用 37 个数据信道，按信道图和跳频增量 5 到 16 跳变；BLE 支持 AFH 自适应跳频，根据各信道的误码和干扰情况把坏信道标记为不可用、只用好信道，这样能和 Wi-Fi、Zigbee 共存。和 Wi-Fi 的关系：Wi-Fi 的 20MHz 信道会覆盖多个 BLE 信道，比如 Wi-Fi 信道 6、2437MHz，会覆盖 BLE 的 38 附近和数据信道的一部分；BLE 的 AFH 会避开这些信道，但广播信道 37、38、39 不能改，所以广播阶段仍可能被 Wi-Fi 干扰，工程上要尽量让 Wi-Fi 选空闲信道、或让 BLE 降低广播频率。CSA#1 和 CSA#2 上，BLE 4.x 用 CSA#1 计算下一个数据信道，BLE 5.0 引入 CSA#2、分布更均匀、抗干扰更好，具体用哪个由连接双方协商。</p>`,
         answer: `<p><b>频段：</b>BLE 工作在 <b>2.4GHz ISM 频段</b>，频率范围 2402~2480MHz。信道间隔 <b>2MHz</b>，共 <b>40 个信道</b>。</p>
 <p><b>通道划分：</b></p>
 <ul>
@@ -911,7 +911,7 @@ void ble_dump_channel_map(uint16_t conn_handle)
         point: "特征值字节流的帧设计、端序/对齐/MTU 分包，以及 CCCD、写类型、UUID、缓存等常见调试坑。",
         q: `<p>面试官：手机和 BLE 设备之间传自定义数据，你会怎么定义格式？调试时遇到“发了但收不到”“收到的是乱码”怎么排查？</p>`,
         exam: `<p>考察实际 BLE 应用开发经验。能说清“特征值只是字节流、要自己定帧”“不要直接发结构体”“MTU 20 字节分包”，就很好。</p>`,
-        core: `<p>GATT 特征值只是字节串，应用要自己定义帧头、长度、序号和 CRC，并逐字段序列化、统一端序；注意 CCCD 订阅、MTU 协商和结构体对齐。</p>`,
+        core: `<p>先理解：GATT 特征值就是一串字节，没有类型、没有帧头、没有端序约定，协议栈只负责把字节送到对面，怎么解释完全由应用层决定。推荐的应用层帧是：版本 1 字节、命令 1 或 2 字节、序号 1 或 2 字节、长度 1 或 2 字节、载荷、CRC16，和串口、网络的帧设计思路一致，只是传输层换成了 GATT。编解码要点：不要直接 memcpy 结构体，C 结构体有对齐填充、编译器差异、端序差异，手机端 Java、Kotlin、Swift 解析会对不上，要逐字段序列化、明确每个字段的字节序；统一端序，建议网络字节序也就是大端，或者明确约定小端，多字节整数和浮点都要写清楚，浮点可以用 IEEE754 或定点、比如乘 100 存 int16；字符串用 UTF-8 加长度字段，不要假设以 0 结尾；位标志用一个字节的掩码、文档写清每一位的含义，不要用 C 位域跨平台传输；MTU 分包上，默认 ATT MTU 23、一包最多 20 字节，长数据要按 offset 分片、接收端按序号或 offset 重组，协商 MTU 后按实际值分包；可靠性上 Notify 不保证应用层不丢、断线会丢，关键数据加序号和 ACK 重传，Indicate 有逐包确认但慢。常见调试坑：没开 CCCD，特征值支持 Notify 但手机没写 0x2902、永远收不到通知；写类型不对，Write Request 需要响应、Write Command 不需要，特征值只支持一种时另一种会失败；UUID 或句柄错，服务发现后没缓存正确的 handle、或者硬编码了旧固件的 handle；MTU 没协商，以为能发 200 字节、实际每包只发 20 字节、长包被截断；端序和结构体对齐，设备发小端、手机按大端解析，或者结构体有 padding、长度对不上；iOS 的 GATT 缓存，服务或特征值变更后 iOS 可能缓存旧结构、需要重启蓝牙或换设备名；连接间隔太长，一包要等几十毫秒、看起来像丢包，其实是慢。调试工具用 nRF Connect 或 LightBlue 看服务、读写、开通知，设备端打印原始 hex，有条件用 Ellisys、Frontline 抓空口，或者抓 HCI 日志。</p>`,
         answer: `<p><b>先理解：GATT 特征值就是一串字节，没有类型、没有帧头、没有端序约定。</b>协议栈只负责把字节送到对面，怎么解释完全由应用层决定。</p>
 <p><b>推荐的应用层帧：</b>版本（1B）+ 命令（1B/2B）+ 序号（1B/2B）+ 长度（1B/2B）+ 载荷 + CRC16。和串口/网络的帧设计思路一致，只是传输层换成了 GATT。</p>
 <p><b>编解码要点：</b></p>
@@ -1056,7 +1056,7 @@ int ble_send_chunked(uint16_t conn, uint16_t mtu,
         point: "Bootloader + OTA 服务 + 双 Bank/外置 Flash、分片校验、断点续传、签名验签与失败回滚。",
         q: `<p>面试官：你的 BLE 设备怎么做 OTA？升级到一半手机断开或者设备断电，会不会变砖？怎么保证新固件是可信的？</p>`,
         exam: `<p>考察系统设计能力。能说清“bootloader 负责验签和切换”“双 Bank/外置 Flash 保证可回滚”“分片 CRC + 断点续传”，就很好。</p>`,
-        core: `<p>BLE OTA 是手机发 START、设备擦除并分片接收、校验签名后写升级标志、重启进 Bootloader 切换；A/B 双区和签名校验防变砖。</p>`,
+        core: `<p>整体架构是 Bootloader 加 Application 加 OTA 服务，OTA 服务做成 GATT 特征值；Bootloader 负责接收、校验、切换，Application 负责传输、进度、重启。典型流程是：手机连接设备、发现 OTA 服务、发送 START，带上镜像大小、版本号、CRC 或 SHA256、分片大小；设备检查空间和版本、防降级，擦除目标区域，也就是外置 Flash 或备用 Bank；手机按 offset 发送数据分片，用 Write Without Response 或 Notify，设备写入并回 ACK，可以每 N 片或每片回一次；全部收完后设备校验整包 CRC、SHA256 和签名；写入升级标志和新版本信息，双份、带序号、防掉电写坏，然后重启；Bootloader 检查标志，验签和校验新固件，通过则切换或搬运、失败则回滚到旧固件；启动新固件后上报版本，手机确认成功后清除标志。防变砖的关键：双 Bank 也就是 A/B，新固件写到备用 Bank、旧固件不动，校验通过才切换，失败直接继续跑旧固件；外置 Flash 方案，新固件先存外部 Flash，Bootloader 校验后再搬运到内部 Flash，搬运过程要可恢复；单 Bank 加 Bootloader 下载模式成本最低但最危险，升级中断电可能两边都不完整，必须保证 Bootloader 本身不被擦除、并有恢复通道；元数据双备份，升级标志、镜像长度、CRC、版本号存两份、带序号和 CRC，掉电时至少有一份有效；断点续传，设备记录已写入的 offset，重连后手机从 offset 继续、不用整包重传；看门狗要合理喂，擦除和搬运大块 Flash 时不能因为升级导致复位循环。安全上不能只做 CRC，CRC 只能防传输错误、防不了恶意固件，Bootloader 必须验证数字签名，比如 ECDSA 或 RSA，公钥烧在不可写区域，版本号单调递增防回滚，必要时加密镜像。BLE 传输的现实是：默认 20 字节一包、30ms 间隔，传 200KB 要很久，优化 MTU、DLE、2M PHY、Notify 后能到几十 KB/s，升级时提醒用户保持手机屏幕常亮、靠近设备。</p>`,
         answer: `<p><b>整体架构：</b>Bootloader + Application + OTA 服务（GATT 特征值）。Bootloader 负责“接收/校验/切换”，Application 负责“传输/进度/重启”。</p>
 <p><b>典型流程：</b></p>
 <ol>

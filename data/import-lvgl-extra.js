@@ -29,7 +29,7 @@
         point: "应用层/核心/移植层的分工，display、indev、tick 三件套，以及 lv_timer_handler 的主循环。",
         q: `<p>面试官：LVGL 移植到一块新屏上，除了 lv_init 还要做什么？显示、触摸、时钟分别怎么接进去？</p>`,
         exam: `<p>考察是否真正移植过 LVGL，而不是只改过现成工程。能说清“显示驱动、输入驱动、tick、主循环”四件事，就很好。</p>`,
-        core: `<p>LVGL 分应用层、核心层和移植层；移植要做 tick、display flush_cb、input read_cb，并在主循环或 GUI 任务里周期调 lv_timer_handler。</p>`,
+        core: `<p>LVGL 分三层：应用层创建 screen 和 obj、设置样式、绑定事件、写业务逻辑；核心层管对象树、样式、布局、动画、渲染、定时器、输入处理，它不直接碰硬件；移植层也就是 port 管显示驱动、输入驱动、tick 时基、内存和日志、文件系统等可选接口，你需要实现的就是这一层。<code>lv_init</code> 之后要做四件事：第一是 tick 时基，LVGL 用毫秒时基驱动动画、定时器、长按判断，v8 用 <code>lv_tick_inc(1)</code> 在 SysTick 或定时器里累加，v9 可以用 <code>lv_tick_set_cb()</code> 直接注册一个返回毫秒的函数，时基不准、动画和滚动都会怪；第二是显示驱动，准备一块单缓冲或两块双缓冲的绘制缓冲区，注册 flush_cb，LVGL 渲染完一块区域后调用 flush_cb、你把像素搬到屏幕，搬完调用 <code>lv_disp_flush_ready()</code> 告诉它可以复用缓冲区了；第三是输入驱动，把触摸、按键、编码器注册为 indev，提供 read_cb，LVGL 周期性调用它读取坐标和按下状态；第四是主循环，在任务或主循环里周期性调用 <code>lv_timer_handler()</code>，它处理输入、动画、定时器、重绘，调用间隔决定响应速度、通常 5 到 30ms 一次。v8 和 v9 的接口差异是：v8 用 <code>lv_disp_drv_t</code>、<code>lv_disp_draw_buf_t</code>、<code>lv_indev_drv_t</code>，flush_cb 参数是驱动指针加 area 加 color_p；v9 用 <code>lv_display_t</code>、<code>lv_draw_buf_t</code>、<code>lv_indev_t</code>，flush_cb 参数变为 display 指针加 area 加 color_p，tick 改成回调注册。主循环放哪里：裸机放在 while 循环里，RTOS 里单独建一个 GUI 任务、优先级不要太高、栈要够，渲染和控件递归很吃栈；所有 LVGL 调用必须在同一个任务或上下文里，跨任务要加互斥锁。</p>`,
         answer: `<p><b>LVGL 分三层：</b></p>
 <ul>
 <li><b>应用层</b>：创建 screen/obj、设置样式、绑定事件、写业务逻辑。</li>
@@ -163,7 +163,7 @@ void lvgl_port_init(void)
         point: "POINTER 类型、read_cb 的坐标/状态语义、坐标变换与校准、滤波和非阻塞读取。",
         q: `<p>面试官：触摸屏接到 LVGL，read_cb 里要填什么？为什么点按钮总是偏？中断引脚怎么用？</p>`,
         exam: `<p>考察触摸接入的细节。能说清“坐标 + 按下状态”“校准/旋转/镜像”“不要在 read_cb 里阻塞”，就很好。</p>`,
-        core: `<p>触摸 read_cb 要填坐标和 PRESSED/RELEASED 状态；坐标要按分辨率线性映射，旋转要 swap/镜像，电阻屏还要两点校准并存 Flash。</p>`,
+        core: `<p>触摸屏是 <code>LV_INDEV_TYPE_POINTER</code>，注册后 LVGL 周期性调用 read_cb。read_cb 要填两样东西：<code>data-&gt;point.x</code> 和 <code>data-&gt;point.y</code> 是当前触摸点、屏幕坐标系，<code>data-&gt;state</code> 填 <code>LV_INDEV_STATE_PRESSED</code> 或 <code>LV_INDEV_STATE_RELEASED</code>；read_cb 没有返回值，v8 和 v9 都是 void，一次调用给出一帧最新状态即可，LVGL 会周期性再调用，不要试图用返回值告诉它还有数据。常见错误是只更新坐标、不更新状态：松开时如果还报 PRESSED，按钮会一直处于按下；如果坐标没更新但状态是 RELEASED，LVGL 可能把抬起定位到旧坐标。坐标不准有几个原因：触摸和显示分辨率不一致，触摸 IC 报的是自己的原始坐标比如 0 到 4095，要线性映射到 LCD 的 0 到 319、0 到 239；旋转和镜像，屏幕旋转 90 或 180 度后 x 和 y 要交换或取反，驱动里通常有 swap_xy、mirror_x、mirror_y 配置；校准偏差，电阻屏需要两点或三点校准，得到 x 方向和 y 方向的 offset 与 scale，电容屏一般出厂校准较好、但仍可能有边缘偏差；触摸面板与显示面板有物理偏移，装配公差导致边缘偏差，需要加固定 offset 或分区校准。校准方法是在屏幕四角和中心显示校准点、记录触摸原始坐标，拟合 <code>x_lcd = a*x_raw + b</code>、<code>y_lcd = c*y_raw + d</code>，更严格用仿射变换处理旋转和缩放，校准参数存 Flash、开机加载。滤波上，触摸 IC 偶尔报跳变点，可以做中值或均值滤波，或者对连续 N 次偏差过大的点丢弃，但不要过度滤波、否则跟手性变差。中断引脚上，触摸 IC 通常有 INT 引脚，有触摸时拉低或拉高，可以用 EXTI 唤醒 GUI 任务、减少轮询，但 read_cb 仍然要能读到坐标和状态，不要在 ISR 里直接调 LVGL。非阻塞上，read_cb 里读 I2C 不能死等，如果触摸 IC 没响应就直接返回 RELEASED，不要让整个 GUI 卡住。</p>`,
         answer: `<p><b>注册输入设备：</b>触摸屏是 <code>LV_INDEV_TYPE_POINTER</code>，注册后 LVGL 周期性调用 <code>read_cb</code>。</p>
 <p><b>read_cb 要填两样东西：</b></p>
 <ul>
@@ -313,7 +313,7 @@ void touch_indev_init(void)
         point: "group + focus + KEYPAD/ENCODER 输入，LV_KEY_* 映射，以及 ISR 与 LVGL 的边界。",
         q: `<p>面试官：产品没有触摸屏，只有几个实体按键，怎么用 LVGL 做菜单导航和按钮确认？</p>`,
         exam: `<p>考察 LVGL 的 group/焦点机制。能说清“按键是输入设备、按钮要加入 group、焦点决定谁响应”，就很好。</p>`,
-        core: `<p>按键和编码器要建 group、加控件、注册 KEYPAD/ENCODER 输入设备并关联；焦点切换用 NEXT/PREV，ENTER 触发点击，页面切换后要重设焦点。</p>`,
+        core: `<p>核心是三件套：group、focus、input device。先创建 group，<code>lv_group_t *g = lv_group_create();</code>，把需要键盘或编码器操作的按钮、滑块、下拉框用 <code>lv_group_add_obj(g, btn)</code> 加进去；再绑定输入设备，实体按键注册为 <code>LV_INDEV_TYPE_KEYPAD</code>，旋转编码器注册为 <code>LV_INDEV_TYPE_ENCODER</code>，用 <code>lv_indev_set_group(indev, g)</code> 把设备和 group 关联；最后是焦点，group 里同一时刻只有一个对象获得焦点，LVGL 会给它加焦点样式，按键的 NEXT 和 PREV 切换焦点，ENTER 触发当前对象的点击事件。read_cb 怎么填：KEYPAD 的 <code>data-&gt;key</code> 填 <code>LV_KEY_NEXT</code>、<code>LV_KEY_PREV</code>、<code>LV_KEY_ENTER</code>、<code>LV_KEY_ESC</code>、上下左右方向键，<code>data-&gt;state</code> 填 PRESSED 或 RELEASED，没有按键时返回 RELEASED、key 可以保持 0；ENCODER 的 <code>data-&gt;enc_diff</code> 填本次旋转的格数、可正可负，按下时 state 为 PRESSED、<code>data-&gt;key</code> 填 <code>LV_KEY_ENTER</code>，LVGL 会用 enc_diff 移动焦点或调整数值。两种事件写法：组焦点加默认行为，按钮加入 group 后 ENTER 会自动触发 CLICKED，你只需要给按钮绑 CLICKED 回调；自定义按键，给控件绑 KEY 事件，在回调里用 <code>lv_event_get_key(e)</code> 判断是 LEFT 还是 RIGHT。ISR 里不能直接调 LVGL：按键扫描可以在定时器或中断里做，但只置标志或发队列，真正的 indev read 和 <code>lv_timer_handler</code> 必须在 GUI 任务里，否则对象树被并发访问、随机崩溃。焦点管理上，页面切换后要用 <code>lv_group_focus_obj()</code> 到默认按钮；隐藏或删除对象前先从 group 移除；弹窗要单独 group 或临时切换，避免焦点跑到背景控件上。</p>`,
         answer: `<p><b>核心三件套：group、focus、input device。</b></p>
 <ol>
 <li><b>创建 group</b>：<code>lv_group_t *g = lv_group_create();</code>，把需要键盘/编码器操作的控件（按钮、滑块、下拉框）用 <code>lv_group_add_obj(g, btn)</code> 加进去。</li>
@@ -456,7 +456,7 @@ void menu_init(void)
         point: "用 CPU 占用和 flush 时间区分渲染瓶颈与传输瓶颈，再分别优化缓冲、DMA、SPI 和绘制复杂度。",
         q: `<p>面试官：LVGL 界面滑动很卡，你怎么定位是 MCU 画得慢，还是屏幕刷得慢？分别怎么优化？</p>`,
         exam: `<p>考察性能分析思路。能说清“低 CPU 低 FPS 是传输瓶颈，高 CPU 低 FPS 是渲染瓶颈”，并给出对应手段，就很好。</p>`,
-        core: `<p>先分清渲染慢还是刷屏慢：flush 前后打点、看 CPU 占用；传输瓶颈升 SPI、上 DMA 双缓冲、局部刷新，渲染瓶颈去阴影/透明、复用对象、预解码图片。</p>`,
+        core: `<p>先分清两个阶段：渲染是 LVGL 在 draw buffer 里画矩形、文字、图片，消耗 CPU；刷屏是把 draw buffer 通过 SPI、并口或 DMA 搬到屏幕，消耗总线时间，如果是阻塞传输也消耗 CPU。判断方法是在 flush_cb 前后打点计时，统计每次刷新耗时和每秒刷新面积；再看 CPU 占用，CPU 很低但 FPS 也低，说明大量时间在等传输或等 VSYNC、是传输瓶颈，CPU 很高但 FPS 低、说明渲染本身慢；也可以用 LVGL 自带的 perf 或 monitor，或者 GPIO 打点，分别测渲染一帧和 flush 一帧的时间。传输瓶颈的优化：提高 SPI 时钟，在屏幕和走线允许的范围内提到 40 或 80MHz，先确认屏幕控制器支持的最高频率；DMA 加双缓冲，CPU 渲染下一块的同时 DMA 搬上一块，flush_cb 里启动 DMA 后立刻返回、传输完成再 flush_ready；局部刷新，只刷脏矩形、不要每帧全屏，LVGL 默认就是脏矩形，但如果频繁整屏 invalidate 就退化成全屏刷新；减少颜色深度和像素格式转换，RGB565 比 ARGB8888 少一半数据，避免每帧做格式转换；并口、FMC、8080 屏比 SPI 带宽高得多，大屏优先考虑。渲染瓶颈的优化：去掉透明、阴影、渐变、圆角抗锯齿等昂贵效果，或减少面积；图片预解码或存为 LVGL 原生格式，避免运行期解码 JPEG 和 PNG；减少对象数量、复用对象、避免频繁创建删除；文字用内置字体或预渲染，少用大字号、少做动态格式化；把复杂背景做成一张图片，比用几十个对象拼出来便宜；降低刷新频率或分辨率，或只刷新变化区域。现实预期是：STM32F103 加 SPI 屏加 LVGL，做到 10 到 20 FPS 已经不错；F4、H7 带 DMA 或并口可以到 30 到 60 FPS，不要拿 PC 上的模拟器帧率要求 MCU。</p>`,
         answer: `<p><b>先分清两个阶段：</b></p>
 <ol>
 <li><b>渲染（render）</b>：LVGL 在 draw buffer 里画矩形、文字、图片，消耗 CPU。</li>

@@ -34,7 +34,7 @@
         point: "xTaskCreate / xTaskCreateStatic 的内存来源、vTaskDelete 的回收时机，以及删除任务时的资源风险。",
         q: `<p>面试官：FreeRTOS 里创建一个任务要传哪些参数？xTaskCreate 和 xTaskCreateStatic 有什么区别？任务删除后栈和 TCB 是谁回收的？</p>`,
         exam: `<p>考察任务生命周期。能说清“动态从 heap 分配、静态由用户提供内存、删除后空闲任务回收”，以及“删任务不等于释放它持有的资源”，就很好。</p>`,
-        core: `<p>xTaskCreate 的栈深度单位是字，任务函数不能返回，参数不能传局部变量地址；静态创建不依赖堆，删除后动态内存要等空闲任务回收。</p>`,
+        core: `<p>创建任务的核心参数有六个：pxTaskCode 是任务函数，原型是 <code>void task(void *pvParameters)</code>，不能返回，返回会触发 <code>prvTaskExitError</code>、通常进入断言或死循环；pcName 是任务名、仅调试用，长度受 configMAX_TASK_NAME_LEN 限制；usStackDepth 是栈大小，单位是 StackType_t 字、Cortex-M 上是 4 字节，不是字节，传 128 表示 512 字节；pvParameters 是传给任务的参数指针，要注意生命周期，不能传一个函数返回后就失效的局部变量地址；uxPriority 是优先级，0 最低，必须小于 configMAX_PRIORITIES；pxCreatedTask 返回任务句柄，可用于删除、改优先级、通知，不需要可以传 NULL。动态和静态的区别是：xTaskCreate 的 TCB 和栈都从 FreeRTOS heap 分配，heap_1 到 heap_5，返回 pdPASS 表示成功，方便，但运行期有分配失败风险、heap 也可能碎片化；xTaskCreateStatic 由调用者提供 StaticTask_t 和栈数组，不依赖 heap，适合安全关键、禁止动态分配、或者 RAM 紧张需要精确布局的项目，需要把 configSUPPORT_STATIC_ALLOCATION 置 1。删除上，<code>vTaskDelete(handle)</code> 删除指定任务，<code>vTaskDelete(NULL)</code> 删除自己：任务被删除后不再参与调度，但它的 TCB 和栈不一定立刻释放，动态创建的由空闲任务在之后的空闲时间里调用 <code>prvDeleteTCB</code> 回收，静态创建的内存本来就不归 FreeRTOS 管、不会释放；删除自己后当前任务不会再运行，所以 vTaskDelete(NULL) 之后的代码不要指望执行，必要的清理要在删除前做完；如果删除了一个正持有互斥锁、队列或内存的任务，这些资源不会自动释放，其他任务可能永久阻塞，删除前必须由业务保证资源已归还。更安全的退出方式是给任务发一个退出命令，任务在主循环里收到后自己释放资源、再删除自己；外部强杀只适合确定没有共享资源的简单任务。</p>`,
         answer: `<p><b>创建任务的核心参数：</b></p>
 <ul>
 <li><b>pxTaskCode</b>：任务函数，原型 <code>void task(void *pvParameters)</code>，<b>不能返回</b>；返回会触发 <code>prvTaskExitError</code>，通常进入断言/死循环。</li>
@@ -153,7 +153,7 @@ void worker_stop(void)
         point: "TCB 的关键字段、Cortex-M 的异常栈帧，以及任务首次运行时伪造的 xPSR/PC/LR/R0/EXC_RETURN。",
         q: `<p>面试官：FreeRTOS 创建一个任务时，明明任务还没运行过，为什么一切换过去就能从函数开头执行？它的“现场”是谁造的？</p>`,
         exam: `<p>考察对上下文切换的理解。能说清“初始化栈帧 + PendSV 恢复寄存器 + EXC_RETURN”，就说明不是只会调 API。</p>`,
-        core: `<p>TCB 存栈顶、状态链表节点、优先级、栈起始和通知值；首次运行由 pxPortInitialiseStack 伪造异常帧，xPSR 的 Thumb 位必须为 1，PC 指向任务入口。</p>`,
+        core: `<p>TCB 是任务的身份证，关键字段包括：pxTopOfStack 是当前栈顶，保存着任务被切换出去时的寄存器现场，上下文切换时从这里恢复；xStateListItem 和 xEventListItem 是就绪、阻塞、挂起链表节点，以及等待队列、通知、时间的节点；uxPriority 和 uxBasePriority 是当前优先级和基础优先级，互斥锁的优先级继承会临时改当前优先级；pxStack 是栈的起始地址，用于栈溢出检测；pcTaskName 是任务名、调试用；pvParameters 是创建时传入的参数；uxCriticalNesting 是临界区嵌套计数，部分移植有；ulNotifiedValue 和 ucNotifyState 是任务通知的值和状态。第一次运行的现场是伪造的：创建任务时 <code>pxPortInitialiseStack()</code> 在任务栈顶手工摆好一个异常栈帧，让 PendSV 第一次恢复时看起来像刚从异常返回：xPSR 等于 0x01000000，bit24 是 Thumb 位，Cortex-M 必须为 1、否则一跳转就 HardFault；PC 等于任务入口函数，恢复后从任务函数第一条指令开始执行；LR 等于 <code>prvTaskExitError</code>，任务函数如果 return 就跳到这里、触发断言或死循环；R0 等于 pvParameters，按 AAPCS，R0 传第一个参数；R1 到 R3 和 R12 清零，便于调试。EXC_RETURN 不是压进栈的 8 个寄存器之一，而是异常返回时 LR 的值：首次切到任务时 PendSV 的返回路径用 0xFFFFFFFD，表示返回 Thread 模式、使用 PSP、不带 FPU 扩展帧；如果开启 FPU 且任务使用了浮点，会用 0xFFFFFFED，并额外保存 S0 到 S15 和 FPSCR。切换过程是：SysTick 或 PendSV 触发，硬件自动压栈 R0 到 R3、R12、LR、PC、xPSR，使用 PSP；PendSV 里再保存 R4 到 R11，把当前 pxTopOfStack 存回 TCB；选下一个任务，从它的 pxTopOfStack 恢复 R4 到 R11；硬件从栈里恢复 R0 到 R3、R12、LR、PC、xPSR，任务开始跑。为什么用 PendSV：它可以配置为最低优先级，确保上下文切换不会打断高优先级中断，而且由硬件在异常返回时统一处理，比在中断里手工保存所有寄存器简单可靠。</p>`,
         answer: `<p><b>TCB（Task Control Block）是任务的身份证，关键字段包括：</b></p>
 <ul>
 <li><b>pxTopOfStack</b>：当前栈顶，保存着任务被切换出去时的寄存器现场；上下文切换时从这里恢复。</li>
@@ -258,7 +258,7 @@ static void prvTaskExitError(void)
         point: "环形缓冲区 + 等待发送/接收链表 + 拷贝语义，以及 FromISR 版本为什么不能阻塞。",
         q: `<p>面试官：FreeRTOS 的队列不是简单的数组吧？任务往满队列里发数据会怎样？多个任务等同一个队列，醒来顺序怎么定？</p>`,
         exam: `<p>考察队列的内部结构。能说清“环形缓冲 + 两条等待链表 + 拷贝入队”，以及“唤醒最高优先级、同优先级按等待时间”，就很好。</p>`,
-        core: `<p>FreeRTOS 队列是环形缓冲区加两个等待链表，发送满时阻塞、接收空时阻塞，唤醒最高优先级等待任务；队列拷贝数据本身，大对象应传指针。</p>`,
+        core: `<p>队列的核心结构是：一块连续内存作为存储区，有 uxLength 个槽、每槽 uxItemSize 字节；环形指针 pcHead、pcTail、pcWriteTo、pcReadFrom，写入到 pcWriteTo、读取从 pcReadFrom，到尾部回绕到头部；uxMessagesWaiting 是当前消息数，用于判空判满；xTasksWaitingToSend 是等待发送、也就是队列满时阻塞的任务链表；xTasksWaitingToReceive 是等待接收、也就是队列空时阻塞的任务链表；uxQueueType、xMutexHolder、uxRecursiveCallCount 用来区分队列、互斥锁、递归锁，互斥锁记录持有者、用于优先级继承。发送时：先进临界区，挂起调度器或关中断，检查消息数是否小于长度；有空位就把数据拷贝到 pcWriteTo、移动写指针、消息数加 1；如果有任务在等接收，把等待队列里优先级最高的任务从阻塞链表移到就绪链表、触发切换；队列满时如果阻塞时间不为 0，把当前任务挂到等待发送链表、设置超时、主动让出 CPU，超时后返回 errQUEUE_FULL。接收时：队列非空就拷贝数据、移动读指针、消息数减 1，并检查是否有任务在等发送、有空位了就唤醒它；队列空就挂到等待接收链表，阻塞等待或超时。唤醒顺序是优先唤醒优先级最高的等待任务，同优先级时通常唤醒等待时间最久的、也就是 FIFO；这也是为什么多个任务等同一个队列时不能假设先等的先拿到，高优先级任务会插队。为什么是拷贝而不是传指针：队列拷贝的是数据本身，uxItemSize 字节，发送方的局部变量出作用域后队列里的数据仍然有效；代价是大对象拷贝开销大，要传大块数据应该传指针，但指针指向的缓冲区生命周期由应用自己保证。FromISR 版本不能在中断里阻塞，所以队列满时直接返回失败，如果唤醒了一个更高优先级任务，通过 pxHigherPriorityTaskWoken 告诉中断退出时是否要切换。互斥锁也是队列：FreeRTOS 的 mutex 本质是一个长度为 1、itemSize 为 0 的特殊队列，用 xMutexHolder 记录持有者，实现优先级继承和递归计数。</p>`,
         answer: `<p><b>队列的核心结构：</b></p>
 <ul>
 <li><b>存储区</b>：一块连续内存，<code>uxLength</code> 个槽，每槽 <code>uxItemSize</code> 字节。</li>
@@ -373,7 +373,7 @@ static void comm_task(void *arg)
         point: "递归锁只解决同一任务重复获取同一把锁；两把不同锁的 ABBA 死锁要靠锁顺序、超时、单锁或消息传递。",
         q: `<p>面试官：任务里先拿锁 A 再拿锁 B，另一个任务先拿 B 再拿 A，死锁了。有人说换成递归互斥锁就行，对吗？</p>`,
         exam: `<p>考察对死锁四个必要条件的理解，以及递归锁的适用边界。能明确说“递归锁不解决两把不同锁”，就说明真懂。</p>`,
-        core: `<p>递归锁只解决同一任务重复获取同一把锁，解决不了两把锁的 ABBA 死锁；死锁要靠固定加锁顺序、超时和避免嵌套。</p>`,
+        core: `<p>不对。递归互斥锁解决的是同一个任务重复获取同一把锁，不是两把不同锁的交叉等待。递归锁的语义是：同一个任务可以多次 <code>xSemaphoreTakeRecursive</code> 同一把锁，内部计数加 1，每取一次就要 <code>xSemaphoreGiveRecursive</code> 一次，计数归零才真正释放；它允许重入，但不会改变锁 A 和锁 B 的获取顺序。ABBA 死锁是任务 1 持有 A 等 B、任务 2 持有 B 等 A，双方都不释放、永久等待；这和是不是递归锁无关，两把锁依然是两个独立资源，交叉等待的条件没变。正确做法有五个：固定锁顺序，全系统约定先 A 后 B、任何任务都不允许反序，最简单也最有效；带超时获取，拿 B 失败就释放 A、退避重试，能打破死锁，但会增加复杂度和抖动；合并成一把粗锁，如果 A 和 B 总是一起用，干脆一把锁保护整个临界资源、减少锁的数量；缩小临界区或用消息传递，不共享就无锁，把资源交给一个专职任务、其他任务发消息由它串行处理；优先级继承和优先级天花板，它们解决优先级反转、不是解决 ABBA 死锁，别混为一谈。同一任务重复获取同一把锁，可以用递归互斥锁，或者重构代码避免重入，比如把公共逻辑拆成已持锁的内部函数、外层统一加锁；递归锁方便，但取和放的次数必须严格配对，否则锁永远不释放。什么时候不该用递归锁：中断里不能用，互斥锁不能在 ISR 里取；跨任务不能替别人释放；递归层数太深说明设计有问题，应该重新划分临界区。</p>`,
         answer: `<p><b>不对。递归互斥锁解决的是“同一个任务重复获取同一把锁”，不是“两把不同锁的交叉等待”。</b></p>
 <p><b>递归锁的语义：</b>同一个任务可以多次 <code>xSemaphoreTakeRecursive</code> 同一把锁，内部计数 +1；每取一次就要 <code>xSemaphoreGiveRecursive</code> 一次，计数归零才真正释放。它允许重入，但不会改变“锁 A 和锁 B 的获取顺序”。</p>
 <p><b>ABBA 死锁：</b>任务 1 持有 A 等 B，任务 2 持有 B 等 A，双方都不释放，永久等待。这和“是不是递归锁”无关——两把锁依然是两个独立资源，交叉等待的条件没变。</p>

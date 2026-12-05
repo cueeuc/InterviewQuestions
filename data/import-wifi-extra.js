@@ -29,7 +29,7 @@
         point: "Broker 解耦发布者与订阅者、长连接双向通信、主题路由，与 HTTP 请求响应/轮询的差异。",
         q: `<p>面试官：讲一下 MQTT 的通信模型。设备上报数据为什么常用 MQTT，而不是直接 HTTP 轮询？两者本质区别在哪？</p>`,
         exam: `<p>考察对物联网通信选型的理解。能说清“Broker 解耦、长连接、主题路由、双向推送”，而不是只背“MQTT 轻量”，就很好。</p>`,
-        core: `<p>MQTT 是发布订阅、经 Broker 路由、长连接双向；HTTP 是请求响应、短连接单向，设备要收指令只能轮询；遥测和控制用 MQTT，一次性查询用 HTTP。</p>`,
+        core: `<p>MQTT 是发布和订阅模型，中间有一个 Broker：设备作为 Publisher 把消息发到某个 Topic，比如 <code>dev/123/temp</code>，它不关心谁在听、也不直接连订阅者；Broker 负责把消息转发给所有订阅了匹配主题的 Subscriber；订阅支持通配符，加号匹配一层、井号匹配多层，比如 <code>dev/+/temp</code>、<code>dev/123/#</code>。发布者和订阅者在空间上解耦、互相不知道地址，在时间上解耦、不必同时在线、可以配合持久会话和保留消息，在数量上解耦、一个发布者可以对应多个订阅者、反之亦然。HTTP 是请求响应模型：客户端主动发请求，服务器返回响应，一个请求对应一个响应；服务器不能主动推，除非用长轮询、SSE、WebSocket 这些扩展；设备要拿指令只能周期性轮询，带来两个问题，轮询间隔短则浪费流量和电，间隔长则指令延迟大。本质区别是：连接上 MQTT 通常是一条长期保持的 TCP 连接，HTTP 默认短连接，Keep-Alive 也只是复用、不是推送通道；方向上 MQTT 双向、设备和服务端都能主动发，HTTP 单向、只有客户端主动请求；开销上 MQTT 固定头最小 2 字节，HTTP 每个请求带方法、URL、一堆头部、动辄几百字节；路由上 MQTT 按 Topic 由 Broker 分发，HTTP 按 URL 打到具体服务；可靠性语义上 MQTT 有 QoS 0、1、2、遗嘱、保留消息，HTTP 只靠 TCP、业务层要自己做重试。怎么选：设备遥测、远程控制、多端订阅用 MQTT；一次性查询、文件上传下载、REST 接口用 HTTP；浏览器实时用 WebSocket，不要为了轻量把所有场景都套 MQTT，大文件用 HTTP 反而更简单。</p>`,
         answer: `<p><b>MQTT 是发布/订阅模型，中间有一个 Broker：</b></p>
 <ul>
 <li>设备作为 <b>Publisher</b> 把消息发到某个 <b>Topic</b>，例如 <code>dev/123/temp</code>；</li>
@@ -120,7 +120,7 @@ void app_mqtt_start(void)
         point: "PINGREQ/PINGRESP、1.5 倍超时、NAT 超时与功耗的权衡，以及它和应用层心跳的区别。",
         q: `<p>面试官：MQTT 连接上的“心跳包”是什么？你项目里多久发一次？它和 TCP 的 Keep-Alive 有什么区别？</p>`,
         exam: `<p>考察实际联网经验。能说出“1.5 倍 Keep Alive 超时”“要小于 NAT 老化时间”“心跳不等于业务心跳”，就说明调过线上连接。</p>`,
-        core: `<p>Keep Alive 是客户端多久没发报文就必须发 PINGREQ，Broker 在 1.5 倍时间内没收到就判定断线并发布遗嘱，用来发现 TCP 半开连接。</p>`,
+        core: `<p>MQTT 的 Keep Alive 是客户端在 CONNECT 报文里带的一个时间间隔，单位秒。规则是：如果客户端在 Keep Alive 时间内没有向 Broker 发送任何其它控制报文，比如 PUBLISH、SUBSCRIBE，就必须发一个 PINGREQ，Broker 回 PINGRESP；如果 Broker 在 1.5 倍 Keep Alive 内没有收到客户端的任何报文，就认为连接已死，关闭连接并发布遗嘱消息。它解决的问题是：TCP 连接在物理断开时，比如拔网线、设备掉电、NAT 表项老化，双方可能都收不到 FIN 或 RST，连接会假在线；Keep Alive 用应用层的 PING 探测，能在一个可控时间内发现半开连接。多久发一次：常见 30 到 120 秒，局域网和稳定 Wi-Fi 可以用 60 秒，蜂窝网络比如 4G、NB-IoT 可以放宽到 120 到 300 秒，省电和省流量；必须小于链路上 NAT 和防火墙的老化时间，很多家用路由器的映射是 2 到 5 分钟，如果 Keep Alive 设成 300 秒，可能在两次心跳之间就被 NAT 删了表项，表现为连接看着还在、实际发不出去，保守做法是 30 到 60 秒；电池设备要权衡，心跳越频繁越耗电，但太长会导致离线发现慢、指令下发失败后重连慢。和 TCP Keep-Alive 的区别是：TCP Keep-Alive 是内核级的探活，默认通常是 2 小时，且很多嵌入式 TCP 栈默认关闭；MQTT Keep Alive 是应用层协议的一部分，Broker 和客户端都参与，能触发遗嘱和会话清理，不能指望 TCP Keep-Alive 来维持 MQTT 在线。和业务心跳的区别是：MQTT Keep Alive 只维持连接、不携带业务状态，如果业务需要设备活着、版本、信号强度、电量这些信息，应该另外定义应用层心跳和状态上报，不要把它和 PINGREQ 混在一起。</p>`,
         answer: `<p><b>MQTT 的 Keep Alive 是客户端在 CONNECT 报文里带的一个时间间隔（秒）。</b>规则是：如果客户端在 <code>Keep Alive</code> 时间内没有向 Broker 发送任何其它控制报文（PUBLISH、SUBSCRIBE 等），就必须发一个 <code>PINGREQ</code>；Broker 回 <code>PINGRESP</code>。如果 Broker 在 <b>1.5 倍 Keep Alive</b> 内没有收到客户端的任何报文，就认为连接已死，关闭连接并发布遗嘱消息。</p>
 <p><b>它解决什么问题：</b>TCP 连接在物理断开（拔网线、设备掉电、NAT 表项老化）时，双方可能都收不到 FIN/RST，连接会“假在线”。Keep Alive 用应用层的 PING 探测，能在一个可控的时间内发现半开连接。</p>
 <p><b>多久发一次：</b></p>
@@ -209,7 +209,7 @@ void app_heartbeat_task(void *arg)
         point: "802.11 MAC 帧的 Frame Control、三个地址、序列号、Frame Body 与 FCS，以及数据帧如何承载 IP。",
         q: `<p>面试官：Wi-Fi 发出去的数据包，在空口上的格式是什么样的？帧头里都有哪些字段？设备连上路由器后，数据是怎么装进 802.11 帧里的？</p>`,
         exam: `<p>考察是否理解 Wi-Fi 不是“无线网线”那么简单。能画出 802.11 MAC 头、说清三个地址的含义，就很加分。</p>`,
-        core: `<p>802.11 数据帧头有帧控制、时长、三个地址、序号和 FCS；基础架构模式下 Address1 是接收者、Address2 是发送者、Address3 是最终源或目的。</p>`,
+        core: `<p>Wi-Fi 的链路层帧叫 802.11 MAC 帧，结构是：Frame Control 占 2 字节，包含协议版本 2 位、类型 2 位也就是管理、控制、数据，子类型 4 位比如 Beacon、Probe、Data，还有 ToDS 和 FromDS、More Fragments、Retry、Power Management、More Data、Protected Frame、Order；Duration 和 ID 占 2 字节，用于虚拟载波监听，告诉其它设备这段信道还要占用多久；Address 1、2、3 各 6 字节，分别是接收地址、发送地址、以及 BSSID 或目的地址，WDS 等场景还会多一个 Address 4；Sequence Control 占 2 字节，包含分片号和序列号，用于重组和丢弃重复帧；QoS Control 占 2 字节可选，是 802.11e 和 WMM 的优先级、队列信息；HT Control 占 4 字节可选，是 802.11n 和 ac 的链路自适应控制；Frame Body 可变，管理帧放固定字段和 IE，比如 SSID、支持的速率、RSN、HT 和 VHT 能力，数据帧放 LLC 和 SNAP 头加上层 IP 包；FCS 占 4 字节，是 CRC-32，覆盖整个帧，接收方校验失败直接丢弃。三个地址在基础设施模式下这样理解：STA 发给 AP 时 ToDS 为 1，Address1 是 AP 的 BSSID、也就是接收者，Address2 是 STA 自己、也就是发送者，Address3 是最终目的地址；AP 发给 STA 时 FromDS 为 1，Address1 是目的 STA，Address2 是 AP 的 BSSID、也就是发送者，Address3 是源地址；只有 WDS 四地址模式才会用到 Address4，普通家用网络用不到。数据是怎么装进去的：TCP 或 UDP 包先加 IP 头，再被封装进 802.11 数据帧的 Frame Body，前面有 8 字节 LLC 和 SNAP 头、用来标识后面是 IPv4 或 IPv6；AP 在无线侧和有线侧之间做转换，无线帧和以太网帧互转，所以上层看到的就是普通以太网包。帧的类型上：管理帧比如 Beacon、Probe Request 和 Response、Authentication、Association 负责发现和接入；控制帧比如 RTS、CTS、ACK、Block Ack 负责信道协调；数据帧才承载业务数据，抓包时看到的 Beacon 就是 AP 每隔约 100ms 广播一次的管理帧。</p>`,
         answer: `<p>Wi-Fi 的链路层帧叫 <b>802.11 MAC 帧</b>，结构如下（括号内为字节数）：</p>
 <ul>
 <li><b>Frame Control（2）</b>：协议版本（2 位）、类型（2 位：管理/控制/数据）、子类型（4 位，Beacon、Probe、Data 等）、ToDS/FromDS、More Fragments、Retry、Power Management、More Data、Protected Frame、Order。</li>
@@ -302,7 +302,7 @@ int tcp_connect_example(void)
         point: "2.4GHz 信道重叠与 1/6/11 非重叠组合、5GHz 的频谱优势，以及频段/版本/穿墙/干扰的取舍。",
         q: `<p>面试官：Wi-Fi 为什么总说信道 1、6、11？2.4GHz 和 5GHz 有什么区别？你的产品用哪个频段，为什么？</p>`,
         exam: `<p>考察无线基础知识。能说清“20MHz 带宽、5MHz 间隔导致重叠”“5GHz 信道多但穿墙差”，并联系到产品选型，就很好。</p>`,
-        core: `<p>2.4GHz 只有 1/6/11 三个互不重叠的 20MHz 信道，5GHz 信道多、干扰少但穿墙差；IoT 多用 2.4G，视频和高吞吐优先 5G。</p>`,
+        core: `<p>2.4GHz 频段频率范围约 2400 到 2483.5MHz，通常划分 13 个信道、部分地区 14 个，每个信道名义带宽 20MHz，但信道间隔只有 5MHz，所以相邻信道严重重叠；真正互不干扰的组合是 1、6、11，中心频率 2412、2437、2462MHz，三者间隔 25MHz、刚好容纳 20MHz 带宽，也有 2、7、12 或 3、8、13 的组合，但国内常用 1、6、11。5GHz 频段频谱宽得多，20MHz 信道可以做到互不重叠，常见 36 到 48、52 到 64、100 到 144、149 到 165；信道多、干扰少，支持 80MHz 和 160MHz 绑定，速率更高；代价是频率高、波长短，穿墙和绕射能力差、覆盖半径小，部分信道是 DFS 雷达频段，AP 检测到雷达信号必须切换信道、可能造成短暂断网。怎么选：IoT 和低功耗设备，绝大多数 Wi-Fi SoC 比如 ESP32、ESP8266 只支持 2.4GHz，成本低、穿墙好、覆盖远，是默认选择；视频和高吞吐优先 5GHz，信道多、干扰少、速率高，双频 AP 可以开 band steering 引导设备上 5G；BLE 共存方面，2.4GHz Wi-Fi 的 1、6、11 与 BLE 广播信道有重叠，能上 5GHz 就上 5GHz，不能的话尽量选空闲信道并开启 BLE AFH；2.4GHz 的 40MHz 绑定不建议，2.4GHz 总共才 80MHz 左右，40MHz 会占掉大半频段、干扰和重传反而更严重。Wi-Fi 版本和频段的关系是：802.11b、g、n、ax 支持 2.4GHz，802.11a、n、ac、ax 支持 5GHz，Wi-Fi 6E 扩展到 6GHz，不是版本越高频段越高，n、ac、ax 都可以双频，具体看芯片和认证。</p>`,
         answer: `<p><b>2.4GHz 频段：</b>频率范围约 2400~2483.5MHz，通常划分 13 个信道（部分地区 14 个），每个信道<b>名义带宽 20MHz</b>，但信道间隔只有 <b>5MHz</b>，所以相邻信道严重重叠。真正互不干扰的组合是 <b>1、6、11</b>（中心频率 2412、2437、2462MHz），三者间隔 25MHz，刚好容纳 20MHz 带宽。也有 2/7/12、3/8/13 的组合，但在国内常用 1/6/11。</p>
 <p><b>5GHz 频段：</b>频谱宽得多，20MHz 信道可以做到互不重叠，常见 36~48、52~64、100~144、149~165。信道多、干扰少，支持 80MHz/160MHz 绑定，速率更高。代价是频率高、波长短，穿墙和绕射能力差，覆盖半径小；部分信道是 DFS（雷达频段），AP 检测到雷达信号必须切换信道，可能造成短暂断网。</p>
 <p><b>怎么选：</b></p>
@@ -396,7 +396,7 @@ int pick_best_channel(const wifi_ap_record_t *list, int n)
         point: "单射频时分共存、共存仲裁、BLE AFH、Wi-Fi 重传，以及天线隔离和参数取舍。",
         q: `<p>面试官：用 ESP32 同时跑 Wi-Fi 和 BLE，两者都在 2.4GHz，会不会互相干扰？你是怎么优化共存问题的？</p>`,
         exam: `<p>考察无线共存的实际经验。能说清“单射频时分复用、共存仲裁、AFH、天线隔离”，而不是笼统说“错开频率”，就到位了。</p>`,
-        core: `<p>BLE 和 Wi-Fi 都在 2.4GHz，单射频芯片只能分时共存；靠 TDM 仲裁、BLE AFH 避干扰和 Wi-Fi 重传缓解，工程上让 Wi-Fi 上 5G、降低 BLE 占空比。</p>`,
+        core: `<p>会干扰，而且无法完全避免。Wi-Fi 和 BLE 都在 2.4GHz ISM 频段，BLE 的 40 个信道、2MHz 间隔，和 Wi-Fi 的 20MHz 信道在频谱上重叠；单射频 SoC 比如 ESP32 只有一套 2.4GHz 收发链路，Wi-Fi 和 BLE 只能分时共用，双射频或 Combo 芯片则需要共存仲裁和滤波。芯片和协议层做了几件事：时分共存 TDM，共存仲裁器根据优先级把射频时间片分给 Wi-Fi 或 BLE，Wi-Fi 的 Beacon、ACK 通常优先、BLE 的连接事件会被推迟；BLE AFH 自适应跳频，连接状态下 BLE 会维护信道图，把被 Wi-Fi 占用或干扰严重的信道标记为坏信道、跳频时避开；Wi-Fi 重传，MAC 层有 ACK 和重传，冲突后会自动重发，但会增加延迟和空口占用；共存接口，Combo 芯片用硬件信号 request、grant、priority 协调，软件层可以配置 Wi-Fi 优先、BLE 优先或平衡。工程上的优化手段有六个：Wi-Fi 尽量上 5GHz，设备支持双频时从根本上避开 BLE，ESP32 只支持 2.4GHz、这条用不上，但选型时可以优先双频方案；Wi-Fi 选 1、6、11 中较空闲的信道，BLE 广播固定在 37、38、39，也就是 2402、2426、2480MHz，无法改，但 Wi-Fi 选一个相对干净的 20MHz 信道可以减少重叠；降低 BLE 占空比，增大连接间隔比如 30ms 改成 100ms、使用 slave latency、降低广播频率、批量发送数据，减少射频争用；降低 Wi-Fi 空口占用，关闭不必要的扫描、限制大流量上传、开启 Wi-Fi 省电模式、避免在 BLE 音频或 OTA 时跑大流量；天线隔离，BLE 和 Wi-Fi 天线尽量拉开距离、大于四分之一波长，正交极化，必要时加屏蔽和滤波，隔离度做到 15dB 以上干扰会明显下降；软件优先级上，对时延敏感的 BLE 事件比如音频、HID 给更高共存优先级，对吞吐敏感的 Wi-Fi 传输避开 BLE 连接事件。另外要说明：调 FSK 参数不是通用方案，FSK 和 GFSK 是 BLE 的调制方式，改调制参数解决不了同频段时分争用，真正起作用的是共存仲裁、AFH、占空比和天线隔离。</p>`,
         answer: `<p><b>会干扰，而且无法完全避免。</b>Wi-Fi 和 BLE 都在 2.4GHz ISM 频段，BLE 的 40 个信道（2MHz 间隔）和 Wi-Fi 的 20MHz 信道在频谱上重叠。单射频 SoC（如 ESP32）只有一套 2.4GHz 收发链路，Wi-Fi 和 BLE 只能<b>分时共用</b>；双射频/Combo 芯片则需要共存仲裁和滤波。</p>
 <p><b>芯片/协议层做了什么：</b></p>
 <ul>
@@ -499,7 +499,7 @@ void ble_slow_advertising(void)
         point: "Broker 地址、三元组身份、ClientID/Username/Password 的生成、TLS、Topic 权限与设备创建/激活流程。",
         q: `<p>面试官：你项目里设备连的是什么服务器？怎么连的？云平台给的 ProductKey、DeviceName、DeviceSecret 分别是什么，怎么变成 MQTT 的连接参数？</p>`,
         exam: `<p>考察是否真的做过云平台接入，而不是只会本地 Broker。能说清三元组、动态签名、TLS 和 Topic 权限，就很好。</p>`,
-        core: `<p>阿里云三元组里 ProductKey 标识产品、DeviceName 是设备名、DeviceSecret 是每台设备唯一的密钥；Broker 地址、ClientID 和签名密码由它们生成，DeviceSecret 不能泄露。</p>`,
+        core: `<p>先分清两层：MQTT 连接本身只需要 Broker 地址、端口、ClientID、Username、Password；云平台的三元组是用来生成这些参数的，不是直接填进去的。三元组是：ProductKey 是产品唯一标识，代表哪一类设备、哪套物模型；DeviceName 是产品内设备唯一名，通常就是设备 ID；DeviceSecret 是每台设备唯一的密钥，出厂烧录、绝不能泄露，云平台用它来校验设备身份。连接参数怎么来，以常见的阿里云风格为例：Broker 是类似 <code>xxx.iot-as-mqtt.cn-shanghai.aliyuncs.com</code> 的域名，端口 1883 是明文、8883 是 TLS，量产必须用 TLS；ClientID 通常由 DeviceName 加安全模式加签名算法加时间戳拼成，比如 <code>deviceName|securemode=2,signmethod=hmacsha256,timestamp=...</code>，必须全局唯一，同一 ClientID 重复上线会把前一个踢掉；Username 常见格式是 <code>DeviceName&amp;ProductKey</code>；Password 用 DeviceSecret 对一串规范化参数做 HMAC-SHA256 或 MD5 得到签名，参数通常包括 ClientID、DeviceName、ProductKey、Timestamp，具体顺序和拼接方式看平台文档、不能自己猜。设备创建流程是：在控制台创建产品，选品类、节点类型、数据格式、认证方式；在产品下添加设备、填 DeviceName，平台生成 DeviceSecret；定义物模型和 Topic，确认设备有权发布订阅哪些 Topic；把三元组和 Broker 地址写入设备，可以用产线工具、安全芯片或 OTA 配置；设备上电后联网、NTP 对时、TLS 握手、带签名做 MQTT CONNECT、订阅下行 Topic、上报属性，平台显示在线。常见 Topic 形态是 <code>/sys/{ProductKey}/{DeviceName}/thing/event/property/post</code> 上报属性，<code>/sys/{ProductKey}/{DeviceName}/thing/service/property/set</code> 接收下行，不同平台前缀不同、但都是产品、设备、方向、业务的层级。安全要点：DeviceSecret 不能硬编码在普通 Flash 里裸奔，尽量放安全芯片、OTP 或加密分区；量产一机一密；支持密钥轮换；TLS 要校验服务器证书和域名；不要用同一个 ClientID 跑两台设备。</p>`,
         answer: `<p><b>先分清两层：</b>MQTT 连接本身只需要 Broker 地址、端口、ClientID、Username、Password；云平台的“三元组”是用来<b>生成</b>这些参数的，不是直接填进去的。</p>
 <p><b>三元组：</b></p>
 <ul>
@@ -627,7 +627,7 @@ int iot_mqtt_connect(const iot_identity_t *id)
         point: "三种睡眠的功耗/连接保持/唤醒延迟差异，DTIM 与 Wake-on-WLAN，以及唤醒后的重连成本。",
         q: `<p>面试官：Wi-Fi 设备怎么做到低功耗？休眠以后靠什么唤醒？Modem sleep、Light sleep、Deep sleep 分别牺牲了什么？</p>`,
         exam: `<p>考察实际低功耗产品经验。能说清“保连接”和“省电”的矛盾、DTIM 的作用、深睡后要重连，就很好。</p>`,
-        core: `<p>ESP32 的 Modem sleep 只关射频、连接保持；Light sleep 关大部分时钟但保留 RAM 和 Wi-Fi 状态；Deep sleep 几乎全断电、唤醒相当于复位，要重新联网。</p>`,
+        core: `<p>三种睡眠的核心区别是断电断到什么程度。Modem sleep 是射频休眠，CPU 正常运行，Wi-Fi 射频在 Beacon 之间关闭，按 DTIM 周期醒来收一次广播；连接和 IP 都保持，唤醒延迟最低，电流通常在几 mA 到几十 mA，适合一直在线、偶尔收发的设备。Light sleep 是浅睡，CPU、外设、射频大部分时钟关闭，但 RAM 和 Wi-Fi 连接状态保留；ESP32 的 auto light sleep 可以在 DTIM 前自动醒来收 Beacon、再睡回去，连接可以维持，电流可降到几百 µA 量级，唤醒延迟毫秒级，适合电池供电、需要保持在线但数据不频繁的设备。Deep sleep 是深睡，除了 RTC 和 ULP 外几乎全断电，RAM 内容不保留、可选 RTC 内存，Wi-Fi 断开、IP 丢失，电流可到几 µA；唤醒相当于一次复位，需要重新初始化、联网、重连 MQTT 和 TLS，适合几十分钟上报一次的传感器。唤醒源有：RTC 定时器，最常见，按周期醒来采集上报；GPIO 中断，按键、人体感应、门磁等外部事件；UART、触摸、ULP 协处理器，按芯片支持选；网络唤醒 Wake-on-WLAN，部分 Wi-Fi 芯片支持在睡眠中匹配特定包比如 magic packet 后唤醒，但不是所有 MCU 方案都支持，普通 MQTT 下行不能可靠唤醒深睡设备。关键权衡是：深睡最省电，但每次唤醒都要重新联网、TLS 握手、MQTT 连接，耗时几秒、耗电也集中，如果每 10 秒醒一次、深睡反而不划算；浅睡保持连接，但平均电流高一个数量级，要按上报周期乘单次唤醒成本算总账，而不是只看睡眠电流。保持连接的前提是：AP 的 DTIM 周期、Beacon 间隔要和设备的 listen interval 匹配，DTIM 越大越省电、但下行包延迟越大，有些 AP 会断开长时间没有数据的 STA，需要应用层保活。</p>`,
         answer: `<p><b>三种睡眠，核心区别是“断电断到什么程度”：</b></p>
 <ul>
 <li><b>Modem sleep（射频休眠）</b>：CPU 正常运行，Wi-Fi 射频在 Beacon 之间关闭，按 DTIM 周期醒来收一次广播。连接和 IP 都保持，唤醒延迟最低。电流通常在几 mA 到几十 mA，适合“一直在线、偶尔收发”的设备。</li>
